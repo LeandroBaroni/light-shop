@@ -1,0 +1,191 @@
+<div class="space-y-8">
+  <section
+    aria-labelledby="hero-title"
+    class="relative overflow-hidden rounded-3xl border border-(--border-subtle) bg-linear-to-br from-[#660066] via-[#511058] to-[#005959] p-6 text-white shadow-lg sm:p-10"
+  >
+    <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-2xl space-y-3">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold"
+        >
+          <svg data-p-icon="bolt" class="h-3.5 w-3.5" aria-hidden="true"></svg>
+          <span>Eletrônicos &amp; Periféricos • Staging Juntos Se Faz</span>
+        </span>
+        <h1 id="hero-title" class="text-3xl font-bold tracking-tight sm:text-4xl">
+          Periféricos e tecnologia para seu setup com checkout seguro
+        </h1>
+        <p class="max-w-xl text-sm text-purple-100 sm:text-base">
+          Explore teclados, mouses, áudio, vídeo e conectividade na LightShop. Monte seu pedido e teste todo o ciclo de
+          pagamento (Pix e cartão de crédito) no ambiente simulado.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          href="#catalogo-produtos"
+          class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#660066] shadow-sm transition hover:bg-purple-50"
+        >
+          Ver produtos
+        </a>
+        @if (!cartService.isEmpty()) {
+          <a
+            routerLink="/checkout"
+            class="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+          >
+            <span>Finalizar pedido ({{ cartService.totalItems() }})</span>
+            <svg data-p-icon="arrow-right" class="h-4 w-4" aria-hidden="true"></svg>
+          </a>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="catalogo-produtos" aria-labelledby="catalog-title" class="space-y-5">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div>
+        <h2 id="catalog-title" class="text-2xl font-bold tracking-tight">Catálogo LightShop</h2>
+        <p class="text-sm ls-text-muted">
+          {{ filteredProducts().length }} produto(s) disponível(is) para demonstração.
+        </p>
+      </div>
+
+      <div role="group" aria-label="Filtrar produtos por categoria" class="flex flex-wrap gap-2">
+        @for (category of categories; track category) {
+          <button
+            type="button"
+            (click)="selectedCategory.set(category)"
+            [attr.aria-pressed]="selectedCategory() === category"
+            class="rounded-full border px-3.5 py-1.5 text-sm font-medium transition"
+            [class.ls-btn-primary]="selectedCategory() === category"
+            [class.ls-surface]="selectedCategory() !== category"
+          >
+            {{ category }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="sr-only" aria-live="polite" role="status">{{ liveAnnouncement() }}</div>
+
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      @for (product of filteredProducts(); track product.id) {
+        <article class="ls-surface flex flex-col overflow-hidden rounded-2xl shadow-sm transition hover:shadow-md">
+          <div class="relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-muted)]">
+            <img
+              [ngSrc]="product.image"
+              [alt]="product.imageAlt"
+              width="480"
+              height="360"
+              [priority]="product.id === 'ls-teclado-pro'"
+              class="h-full w-full object-cover"
+            />
+            @if (product.badge) {
+              <span
+                class="absolute left-3 top-3 rounded-full bg-[var(--color-primary-token)] px-2.5 py-1 text-xs font-semibold text-white shadow-sm"
+              >
+                {{ product.badge }}
+              </span>
+            }
+          </div>
+
+          <div class="flex flex-1 flex-col justify-between gap-4 p-5">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold uppercase tracking-wide text-[var(--color-tertiary-token)]">
+                  {{ product.category }}
+                </span>
+              </div>
+              <h3 class="text-lg font-bold leading-snug">{{ product.name }}</h3>
+              <p class="text-sm ls-text-muted">{{ product.shortDescription }}</p>
+              <ul class="flex flex-wrap gap-1.5 pt-1" [attr.aria-label]="'Especificações de ' + product.name">
+                @for (spec of product.specs; track spec) {
+                  <li class="ls-surface-muted rounded-md px-2 py-0.5 text-xs font-medium">{{ spec }}</li>
+                }
+              </ul>
+            </div>
+
+            <div class="space-y-3 border-t border-(--border-subtle) pt-4">
+              <p class="text-2xl font-bold tabular-nums ls-accent-text">
+                {{ product.price | currency: "BRL" : "symbol" : "1.2-2" }}
+              </p>
+
+              @if (cartService.getQuantity(product.id); as qty) {
+                <div class="flex items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1 rounded-lg border border-(--border-subtle) p-0.5">
+                    <button
+                      type="button"
+                      pButton
+                      [text]="true"
+                      severity="secondary"
+                      size="small"
+                      [iconOnly]="true"
+                      (click)="decrementProduct(product)"
+                      [attr.aria-label]="'Diminuir quantidade de ' + product.name"
+                    >
+                      <svg data-p-icon="minus" class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                    <span class="min-w-8 text-center text-sm font-bold tabular-nums">{{ qty }}</span>
+                    <button
+                      type="button"
+                      pButton
+                      [text]="true"
+                      severity="secondary"
+                      size="small"
+                      [iconOnly]="true"
+                      (click)="addProduct(product)"
+                      [attr.aria-label]="'Aumentar quantidade de ' + product.name"
+                    >
+                      <svg data-p-icon="plus" class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                  </div>
+
+                  <a
+                    routerLink="/checkout"
+                    class="ls-accent-text inline-flex items-center gap-1 text-sm font-semibold underline"
+                  >
+                    <span>Checkout</span>
+                    <svg data-p-icon="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></svg>
+                  </a>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  pButton
+                  class="ls-btn-primary flex w-full items-center justify-center gap-2"
+                  (click)="addProduct(product)"
+                >
+                  <svg data-p-icon="shopping-cart" class="h-4 w-4" aria-hidden="true"></svg>
+                  <span>Adicionar ao carrinho</span>
+                </button>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+
+  @if (!cartService.isEmpty()) {
+    <aside
+      aria-label="Resumo rápido do pedido"
+      class="ls-surface flex flex-col items-start justify-between gap-4 rounded-2xl p-5 shadow-sm sm:flex-row sm:items-center"
+    >
+      <div>
+        <p class="text-sm ls-text-muted">Itens selecionados no carrinho</p>
+        <p class="text-lg font-bold">
+          {{ cartService.totalItems() }} produto(s) •
+          <span class="ls-accent-text tabular-nums">
+            {{ cartService.subtotal() | currency: "BRL" : "symbol" : "1.2-2" }}
+          </span>
+        </p>
+      </div>
+      <a
+        routerLink="/checkout"
+        class="ls-btn-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition"
+      >
+        <span>Ir para o checkout</span>
+        <svg data-p-icon="arrow-right" class="h-4 w-4" aria-hidden="true"></svg>
+      </a>
+    </aside>
+  }
+</div>
