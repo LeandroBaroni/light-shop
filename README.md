@@ -39,14 +39,14 @@ src/
         formatters.ts               # Máscaras puras (CPF/CNPJ, cartão, MM/AA) e gerador de referência
         validators.ts               # CPF/CNPJ, Luhn, validade MM/AA, CVV e amount finito positivo
         signals.ts                  # Helper resourceWithPreviousValue<T>
-    components/
-      store-header/                 # Cabeçalho sticky com tema, badge de modo e gatilho do carrinho
-      cart-drawer/                  # p-drawer padronizado (closeEvent + handleClose)
-      gateway-config-dialog/        # p-dialog padronizado para token em memória e GET /health
-      payment-status-card/          # Estados loading, pending/Pix, approved/confirmed, cancelled, erro
-    pages/
-      storefront-page/              # Vitrine responsiva LightShop
-      checkout-page/                # Signal Forms + máquina de estados do pagamento
+    components/                     # Lógica (.ts) e layout (.component.html) separados
+      store-header/                 # store-header.ts + store-header.component.html
+      cart-drawer/                  # cart-drawer.ts + cart-drawer.component.html (p-drawer padronizado)
+      gateway-config-dialog/        # gateway-config-dialog.ts + gateway-config-dialog.component.html (p-dialog padronizado)
+      payment-status-card/          # payment-status-card.ts + payment-status-card.component.html
+    pages/                          # Lógica (.page.ts) e layout (.page.html) separados
+      storefront/                   # storefront.page.ts + storefront.page.html
+      checkout/                     # checkout.page.ts + checkout.page.html
 ```
 
 ## Decisões Técnicas

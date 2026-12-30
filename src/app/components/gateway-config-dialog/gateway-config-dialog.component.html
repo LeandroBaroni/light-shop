@@ -1,0 +1,194 @@
+<p-dialog
+  [(visible)]="visible"
+  header="Configuração da Gateway Juntos Se Faz"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closeOnEscape]="true"
+  [dismissableMask]="true"
+  closeAriaLabel="Fechar configuração da gateway"
+  [style]="{ width: 'min(95vw, 34rem)' }"
+  (onShow)="onDialogShow()"
+  (onHide)="handleClose(false)"
+>
+  <div class="space-y-5">
+    <div
+      class="flex items-start gap-2.5 rounded-xl border border-teal-700/30 bg-teal-50 p-3 text-sm text-teal-950 dark:border-teal-400/30 dark:bg-teal-950/40 dark:text-teal-100"
+    >
+      <svg data-p-icon="shield" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+      <p>
+        <strong>Segurança client-side:</strong> nenhum token ou segredo é salvo no código-fonte,
+        <code>localStorage</code> ou cookies. O token informado abaixo permanece exclusivamente na memória desta aba e é
+        descartado ao recarregar a página.
+      </p>
+    </div>
+
+    <fieldset class="space-y-2">
+      <legend class="text-sm font-semibold">Modo de operação</legend>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <label
+          class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm transition"
+          [class.border-[var(--color-primary-token)]]="draftMode() === 'mock'"
+          [class.ls-surface-muted]="draftMode() === 'mock'"
+          [class.border-[var(--border-subtle)]]="draftMode() !== 'mock'"
+        >
+          <input
+            type="radio"
+            name="gatewayMode"
+            value="mock"
+            [checked]="draftMode() === 'mock'"
+            (change)="draftMode.set('mock')"
+            class="mt-1"
+          />
+          <span>
+            <span class="block font-semibold">Modo Mock Local</span>
+            <span class="block text-xs ls-text-muted">Simulação transparente sem chamadas reais.</span>
+          </span>
+        </label>
+
+        <label
+          class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm transition"
+          [class.border-[var(--color-primary-token)]]="draftMode() === 'staging'"
+          [class.ls-surface-muted]="draftMode() === 'staging'"
+          [class.border-[var(--border-subtle)]]="draftMode() !== 'staging'"
+        >
+          <input
+            type="radio"
+            name="gatewayMode"
+            value="staging"
+            [checked]="draftMode() === 'staging'"
+            (change)="draftMode.set('staging')"
+            class="mt-1"
+          />
+          <span>
+            <span class="block font-semibold">Staging Juntos Se Faz</span>
+            <span class="block text-xs ls-text-muted">Requer Bearer token de staging em memória.</span>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="space-y-1.5">
+      <label for="gw-base-url" class="block text-sm font-semibold">URL base pública (Staging)</label>
+      <input
+        id="gw-base-url"
+        type="url"
+        pInputText
+        [value]="draftBaseUrl()"
+        (input)="onBaseUrlInput($event)"
+        class="w-full text-sm"
+        placeholder="https://www.juntosefaz.com.br/gateway/api/v1"
+      />
+      <p class="text-xs ls-text-muted">Parâmetro público não sensível. Padrão oficial: {{ defaultBaseUrl }}</p>
+    </div>
+
+    <div class="space-y-1.5">
+      <label for="gw-token" class="flex items-center gap-1.5 text-sm font-semibold">
+        <svg data-p-icon="lock" class="h-3.5 w-3.5" aria-hidden="true"></svg>
+        <span>Token Bearer de staging (em memória)</span>
+      </label>
+      <div class="flex gap-2">
+        <input
+          id="gw-token"
+          [type]="showToken() ? 'text' : 'password'"
+          pInputText
+          autocomplete="off"
+          spellcheck="false"
+          [value]="draftToken()"
+          (input)="onTokenInput($event)"
+          class="flex-1 font-mono text-sm"
+          placeholder="Cole aqui seu token de staging (opcional)"
+        />
+        <button
+          type="button"
+          pButton
+          [outlined]="true"
+          severity="secondary"
+          [iconOnly]="true"
+          (click)="showToken.update(v => !v)"
+          [attr.aria-label]="showToken() ? 'Ocultar token' : 'Mostrar token'"
+          [attr.aria-pressed]="showToken()"
+        >
+          @if (showToken()) {
+            <svg data-p-icon="eye-slash" class="h-4 w-4" aria-hidden="true"></svg>
+          } @else {
+            <svg data-p-icon="eye" class="h-4 w-4" aria-hidden="true"></svg>
+          }
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="ls-text-muted">
+          @if (gatewaySession.hasToken()) {
+            Token atual em memória: <strong class="font-mono">{{ gatewaySession.maskedToken() }}</strong>
+          } @else {
+            Nenhum token configurado na sessão.
+          }
+        </span>
+        @if (draftToken().trim() || gatewaySession.hasToken()) {
+          <button type="button" class="ls-accent-text font-semibold underline" (click)="clearToken()">
+            Limpar token
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="ls-surface-muted space-y-2.5 rounded-xl p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm font-semibold">Disponibilidade do Staging (GET /health)</span>
+        <button
+          type="button"
+          pButton
+          [outlined]="true"
+          severity="secondary"
+          size="small"
+          [disabled]="checkingHealth()"
+          (click)="verifyStagingHealth()"
+          class="inline-flex items-center gap-1.5"
+        >
+          @if (checkingHealth()) {
+            <svg data-p-icon="spinner" class="h-3.5 w-3.5 animate-spin" aria-hidden="true"></svg>
+          } @else {
+            <svg data-p-icon="refresh" class="h-3.5 w-3.5" aria-hidden="true"></svg>
+          }
+          <span>Verificar status do Staging</span>
+        </button>
+      </div>
+
+      <div aria-live="polite" class="text-xs">
+        @if (gatewaySession.healthStatus(); as health) {
+          <div
+            class="flex items-start gap-2 rounded-lg border p-2"
+            [class.border-emerald-700/30]="health.available"
+            [class.bg-emerald-50]="health.available"
+            [class.text-emerald-950]="health.available"
+            [class.dark:bg-emerald-950/50]="health.available"
+            [class.dark:text-emerald-100]="health.available"
+            [class.border-amber-700/30]="!health.available"
+            [class.bg-amber-50]="!health.available"
+            [class.text-amber-950]="!health.available"
+            [class.dark:bg-amber-950/50]="!health.available"
+            [class.dark:text-amber-100]="!health.available"
+          >
+            @if (health.available) {
+              <svg data-p-icon="check-circle" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+            } @else {
+              <svg data-p-icon="exclamation-triangle" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+            }
+            <p>{{ health.message }}</p>
+          </div>
+        } @else {
+          <p class="ls-text-muted">
+            Chamadas diretas do navegador podem sofrer bloqueio de CORS; nesse caso utilize o Modo Mock Local.
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-wrap justify-end gap-2 border-t border-[var(--border-subtle)] pt-3">
+      <button type="button" pButton [outlined]="true" severity="secondary" (click)="handleClose(false)">
+        Cancelar
+      </button>
+      <button type="button" pButton class="ls-btn-primary" (click)="saveConfig()">Aplicar configuração</button>
+    </div>
+  </div>
+</p-dialog>

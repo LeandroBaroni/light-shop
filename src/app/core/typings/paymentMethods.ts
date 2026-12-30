@@ -1,1 +1,1 @@
-export type PaymentMethods = 'pix' | 'credit_card' | 'debit_card';
+export type PaymentMethods = 'pix' | 'credit_card';

@@ -1,0 +1,128 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  [dismissible]="true"
+  [closeOnEscape]="true"
+  ariaCloseLabel="Fechar carrinho"
+  header="Seu carrinho"
+  [style]="{ width: 'min(100vw, 26rem)' }"
+  (onShow)="onDrawerShow()"
+  (onHide)="handleClose(false)"
+>
+  <div class="flex h-full flex-col justify-between gap-4">
+    @if (cartService.isEmpty()) {
+      <div class="flex flex-1 flex-col items-center justify-center gap-4 py-12 text-center">
+        <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl ls-surface-muted">
+          <svg data-p-icon="shopping-cart" class="h-7 w-7 ls-accent-text" aria-hidden="true"></svg>
+        </span>
+        <div class="space-y-1">
+          <p class="text-base font-semibold">Seu carrinho está vazio</p>
+          <p class="text-sm ls-text-muted">Adicione eletrônicos ou periféricos da LightShop para começar.</p>
+        </div>
+        <button type="button" pButton [outlined]="true" severity="secondary" (click)="returnToCatalog()">
+          Explorar catálogo
+        </button>
+      </div>
+    } @else {
+      <ul class="flex flex-1 flex-col gap-3 overflow-y-auto pr-1" aria-label="Itens no carrinho">
+        @for (item of cartService.items(); track item.product.id) {
+          <li class="ls-surface flex gap-3 rounded-xl p-3">
+            <img
+              [ngSrc]="item.product.image"
+              [alt]="item.product.imageAlt"
+              width="80"
+              height="60"
+              class="h-16 w-20 shrink-0 rounded-lg object-cover"
+            />
+            <div class="flex min-w-0 flex-1 flex-col justify-between gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-semibold">{{ item.product.name }}</p>
+                  <p class="text-xs ls-text-muted">
+                    {{ item.product.price | currency: "BRL" : "symbol" : "1.2-2" }} / un.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  pButton
+                  [text]="true"
+                  severity="danger"
+                  size="small"
+                  [iconOnly]="true"
+                  (click)="cartService.removeItem(item.product.id)"
+                  [attr.aria-label]="'Remover ' + item.product.name + ' do carrinho'"
+                >
+                  <svg data-p-icon="trash" class="h-4 w-4" aria-hidden="true"></svg>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] p-0.5">
+                  <button
+                    type="button"
+                    pButton
+                    [text]="true"
+                    severity="secondary"
+                    size="small"
+                    [iconOnly]="true"
+                    (click)="cartService.decrement(item.product.id)"
+                    [attr.aria-label]="'Diminuir quantidade de ' + item.product.name"
+                  >
+                    <svg data-p-icon="minus" class="h-3.5 w-3.5" aria-hidden="true"></svg>
+                  </button>
+                  <span
+                    class="min-w-7 text-center text-sm font-semibold tabular-nums"
+                    [attr.aria-label]="'Quantidade: ' + item.quantity"
+                  >
+                    {{ item.quantity }}
+                  </span>
+                  <button
+                    type="button"
+                    pButton
+                    [text]="true"
+                    severity="secondary"
+                    size="small"
+                    [iconOnly]="true"
+                    (click)="cartService.increment(item.product.id)"
+                    [attr.aria-label]="'Aumentar quantidade de ' + item.product.name"
+                  >
+                    <svg data-p-icon="plus" class="h-3.5 w-3.5" aria-hidden="true"></svg>
+                  </button>
+                </div>
+
+                <p class="text-sm font-bold tabular-nums">
+                  {{ item.product.price * item.quantity | currency: "BRL" : "symbol" : "1.2-2" }}
+                </p>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+
+      <div class="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+        <div class="flex items-center justify-between text-sm">
+          <span class="ls-text-muted">Subtotal ({{ cartService.totalItems() }} item(ns))</span>
+          <span class="font-medium tabular-nums">
+            {{ cartService.subtotal() | currency: "BRL" : "symbol" : "1.2-2" }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between text-base font-bold">
+          <span>Total</span>
+          <span class="ls-accent-text tabular-nums">
+            {{ cartService.subtotal() | currency: "BRL" : "symbol" : "1.2-2" }}
+          </span>
+        </div>
+        <button
+          type="button"
+          pButton
+          class="ls-btn-primary flex w-full items-center justify-center gap-2"
+          (click)="goToCheckout()"
+        >
+          <span>Ir para o checkout</span>
+          <svg data-p-icon="arrow-right" class="h-4 w-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+    }
+  </div>
+</p-drawer>
