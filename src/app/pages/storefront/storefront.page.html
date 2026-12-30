@@ -70,14 +70,14 @@
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       @for (product of filteredProducts(); track product.id) {
         <article class="ls-surface flex flex-col overflow-hidden rounded-2xl shadow-sm transition hover:shadow-md">
-          <div class="relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-muted)]">
+          <div class="relative aspect-4/3 w-full overflow-hidden bg-[var(--surface-muted)]">
             <img
-              [ngSrc]="product.image"
-              [alt]="product.imageAlt"
               width="480"
               height="360"
-              [priority]="product.id === 'ls-teclado-pro'"
+              [ngSrc]="product.image"
+              [alt]="product.imageAlt"
               class="h-full w-full object-cover"
+              [priority]="product.id === 'ls-teclado-pro'"
             />
             @if (product.badge) {
               <span

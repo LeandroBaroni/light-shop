@@ -39,7 +39,6 @@ testem.log
 /typings
 __screenshots__/
 .agents/*
-openspec/*
 
 # System files
 .DS_Store
