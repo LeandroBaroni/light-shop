@@ -1,0 +1,427 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="space-y-1">
+      <a routerLink="/" class="ls-accent-text inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">
+        <svg data-p-icon="arrow-left" class="h-4 w-4" aria-hidden="true"></svg>
+        <span>Voltar ao catálogo</span>
+      </a>
+      <h1 class="text-3xl font-bold tracking-tight">Checkout LightShop</h1>
+    </div>
+
+    <button
+      type="button"
+      pButton
+      [outlined]="true"
+      severity="secondary"
+      size="small"
+      (click)="gatewayDialogOpen.set(true)"
+    >
+      {{ gatewaySession.isMockMode() ? "Modo Mock Local (configurar)" : "Staging ativo (configurar)" }}
+    </button>
+  </div>
+
+  @if (cartService.isEmpty() && uiState() === "idle") {
+    <section class="ls-surface flex flex-col items-center gap-4 rounded-2xl p-10 text-center">
+      <h2 class="text-xl font-bold">Seu carrinho está vazio</h2>
+      <p class="max-w-md text-sm ls-text-muted">
+        Selecione pelo menos um produto na vitrine da LightShop antes de preencher o checkout.
+      </p>
+      <a routerLink="/" class="ls-btn-primary inline-flex items-center rounded-lg px-5 py-2.5 text-sm font-semibold">
+        Ir para a vitrine
+      </a>
+    </section>
+  } @else {
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        @if (uiState() !== "idle") {
+          <app-payment-status-card
+            [uiState]="uiState()"
+            [transaction]="transaction()"
+            [error]="gatewayError()"
+            [busy]="isBusy()"
+            [copiedMessage]="copiedMessage()"
+            (lifecycleAction)="onLifecycleAction($event)"
+            (copyPix)="onCopyPix($event)"
+            (newOrder)="onNewOrder()"
+            (editCheckout)="onEditCheckout()"
+            (switchToMock)="onSwitchToMock()"
+            (openGatewayConfig)="gatewayDialogOpen.set(true)"
+          />
+        } @else {
+          <form
+            novalidate
+            (submit)="onSubmit($event)"
+            class="ls-surface space-y-6 rounded-2xl p-6 shadow-sm"
+            [attr.aria-busy]="isBusy()"
+          >
+            @if (showErrorSummary() && errorSummary().length > 0) {
+              <div
+                role="alert"
+                class="space-y-2 rounded-xl border border-rose-700/40 bg-rose-50 p-4 text-sm text-rose-950 dark:border-rose-400/40 dark:bg-rose-950/50 dark:text-rose-100"
+              >
+                <p class="font-bold">Corrija os campos abaixo antes de continuar:</p>
+                <ul class="list-disc space-y-1 pl-5">
+                  @for (item of errorSummary(); track item.fieldId) {
+                    <li>
+                      <button
+                        type="button"
+                        class="text-left underline hover:opacity-80"
+                        (click)="focusField(item.fieldId)"
+                      >
+                        <strong>{{ item.label }}:</strong> {{ item.message }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            <fieldset class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <legend class="text-lg font-bold">1. Dados do comprador</legend>
+                <button
+                  type="button"
+                  class="ls-accent-text text-xs font-semibold underline"
+                  (click)="fillFictionalDemoData()"
+                >
+                  Preencher dados fictícios
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div class="space-y-1 sm:col-span-2">
+                  <label for="buyer-name" class="block text-sm font-semibold">Nome completo *</label>
+                  <input
+                    id="buyer-name"
+                    type="text"
+                    pInputText
+                    autocomplete="name"
+                    [formField]="checkoutForm.name"
+                    [class.p-invalid]="isFieldInvalid(checkoutForm.name())"
+                    [attr.aria-invalid]="isFieldInvalid(checkoutForm.name())"
+                    [attr.aria-describedby]="isFieldInvalid(checkoutForm.name()) ? 'buyer-name-error' : null"
+                    class="w-full"
+                    placeholder="Ex.: Maria Oliveira"
+                  />
+                  @if (isFieldInvalid(checkoutForm.name())) {
+                    <p id="buyer-name-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                      {{ checkoutForm.name().errors()[0].message }}
+                    </p>
+                  }
+                </div>
+
+                <div class="space-y-1">
+                  <label for="buyer-email" class="block text-sm font-semibold">E-mail *</label>
+                  <input
+                    id="buyer-email"
+                    type="email"
+                    pInputText
+                    autocomplete="email"
+                    [formField]="checkoutForm.email"
+                    [class.p-invalid]="isFieldInvalid(checkoutForm.email())"
+                    [attr.aria-invalid]="isFieldInvalid(checkoutForm.email())"
+                    [attr.aria-describedby]="isFieldInvalid(checkoutForm.email()) ? 'buyer-email-error' : null"
+                    class="w-full"
+                    placeholder="maria@exemplo.com.br"
+                  />
+                  @if (isFieldInvalid(checkoutForm.email())) {
+                    <p id="buyer-email-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                      {{ checkoutForm.email().errors()[0].message }}
+                    </p>
+                  }
+                </div>
+
+                <div class="space-y-1">
+                  <label for="buyer-document" class="block text-sm font-semibold">CPF/CNPJ fictício *</label>
+                  <input
+                    id="buyer-document"
+                    type="text"
+                    pInputText
+                    inputmode="numeric"
+                    [formField]="checkoutForm.document"
+                    (input)="onDocumentInput($event)"
+                    [class.p-invalid]="isFieldInvalid(checkoutForm.document())"
+                    [attr.aria-invalid]="isFieldInvalid(checkoutForm.document())"
+                    [attr.aria-describedby]="
+                      isFieldInvalid(checkoutForm.document()) ? 'buyer-document-error' : 'buyer-document-hint'
+                    "
+                    class="w-full font-mono"
+                    placeholder="000.000.000-00"
+                  />
+                  @if (isFieldInvalid(checkoutForm.document())) {
+                    <p id="buyer-document-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                      {{ checkoutForm.document().errors()[0].message }}
+                    </p>
+                  } @else {
+                    <p id="buyer-document-hint" class="text-xs ls-text-muted">
+                      Formatação automática para CPF ou CNPJ de teste.
+                    </p>
+                  }
+                </div>
+
+                <div class="space-y-1 sm:col-span-2">
+                  <label for="order-reference" class="block text-sm font-semibold">Referência do pedido *</label>
+                  <input
+                    id="order-reference"
+                    type="text"
+                    pInputText
+                    [formField]="checkoutForm.reference"
+                    [class.p-invalid]="isFieldInvalid(checkoutForm.reference())"
+                    [attr.aria-invalid]="isFieldInvalid(checkoutForm.reference())"
+                    [attr.aria-describedby]="isFieldInvalid(checkoutForm.reference()) ? 'order-reference-error' : null"
+                    class="w-full font-mono"
+                  />
+                  @if (isFieldInvalid(checkoutForm.reference())) {
+                    <p id="order-reference-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                      {{ checkoutForm.reference().errors()[0].message }}
+                    </p>
+                  }
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="space-y-4 border-t border-[var(--border-subtle)] pt-5">
+              <legend class="text-lg font-bold">2. Método de pagamento</legend>
+
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label
+                  class="flex cursor-pointer flex-col gap-2 rounded-xl border p-3.5 text-sm transition"
+                  [class.border-[var(--color-primary-token)]]="checkoutModel().method === 'pix'"
+                  [class.ls-surface-muted]="checkoutModel().method === 'pix'"
+                  [class.border-[var(--border-subtle)]]="checkoutModel().method !== 'pix'"
+                >
+                  <span class="flex items-center justify-between">
+                    <input type="radio" value="pix" [formField]="checkoutForm.method" />
+                    <svg data-p-icon="qrcode" class="h-5 w-5 ls-accent-text" aria-hidden="true"></svg>
+                  </span>
+                  <span class="font-bold">Pix</span>
+                  <span class="text-xs ls-text-muted">Código simulado não pagável</span>
+                </label>
+
+                <label
+                  class="flex cursor-pointer flex-col gap-2 rounded-xl border p-3.5 text-sm transition"
+                  [class.border-[var(--color-primary-token)]]="checkoutModel().method === 'credit_card'"
+                  [class.ls-surface-muted]="checkoutModel().method === 'credit_card'"
+                  [class.border-[var(--border-subtle)]]="checkoutModel().method !== 'credit_card'"
+                >
+                  <span class="flex items-center justify-between">
+                    <input type="radio" value="credit_card" [formField]="checkoutForm.method" />
+                    <svg data-p-icon="credit-card" class="h-5 w-5 ls-accent-text" aria-hidden="true"></svg>
+                  </span>
+                  <span class="font-bold">Cartão de crédito</span>
+                  <span class="text-xs ls-text-muted">Dados fictícios (Luhn)</span>
+                </label>
+              </div>
+
+              @if (checkoutForm.card().hidden()) {
+                <div
+                  class="rounded-xl border border-[var(--color-tertiary-token)]/40 bg-[var(--surface-muted)] p-3 text-sm"
+                >
+                  O pagamento via Pix gerará um código simulado (<code>SIMULATED_PIX_NOT_PAYABLE_...</code>) sem valor
+                  financeiro real.
+                </div>
+              } @else {
+                <div class="space-y-4">
+                  <div
+                    role="note"
+                    class="flex items-start gap-2 rounded-xl border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-400/40 dark:bg-amber-950/50 dark:text-amber-100"
+                  >
+                    <svg data-p-icon="exclamation-triangle" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                    <p>
+                      <strong>Aviso de Staging:</strong> utilize exclusivamente dados fictícios de cartão. O número
+                      completo e o CVV nunca são persistidos nem enviados em <code>metadata</code>.
+                    </p>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="space-y-1 sm:col-span-2">
+                      <label for="card-number" class="flex items-center justify-between text-sm font-semibold">
+                        <span>Número do cartão fictício *</span>
+                        @if (cardBrand()) {
+                          <span class="text-xs font-normal ls-text-muted">{{ cardBrand() }}</span>
+                        }
+                      </label>
+                      <input
+                        id="card-number"
+                        type="text"
+                        pInputText
+                        inputmode="numeric"
+                        autocomplete="off"
+                        [formField]="checkoutForm.card.number"
+                        (input)="onCardNumberInput($event)"
+                        [class.p-invalid]="isFieldInvalid(checkoutForm.card.number())"
+                        [attr.aria-invalid]="isFieldInvalid(checkoutForm.card.number())"
+                        [attr.aria-describedby]="
+                          isFieldInvalid(checkoutForm.card.number()) ? 'card-number-error' : null
+                        "
+                        class="w-full font-mono"
+                        placeholder="4111 1111 1111 1111"
+                      />
+                      @if (isFieldInvalid(checkoutForm.card.number())) {
+                        <p id="card-number-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                          {{ checkoutForm.card.number().errors()[0].message }}
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1 sm:col-span-2">
+                      <label for="card-holder" class="block text-sm font-semibold">Titular do cartão *</label>
+                      <input
+                        id="card-holder"
+                        type="text"
+                        pInputText
+                        autocomplete="off"
+                        [formField]="checkoutForm.card.holder"
+                        [class.p-invalid]="isFieldInvalid(checkoutForm.card.holder())"
+                        [attr.aria-invalid]="isFieldInvalid(checkoutForm.card.holder())"
+                        [attr.aria-describedby]="
+                          isFieldInvalid(checkoutForm.card.holder()) ? 'card-holder-error' : null
+                        "
+                        class="w-full uppercase"
+                        placeholder="NOME IMPRESSO NO CARTÃO"
+                      />
+                      @if (isFieldInvalid(checkoutForm.card.holder())) {
+                        <p id="card-holder-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                          {{ checkoutForm.card.holder().errors()[0].message }}
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1">
+                      <label for="card-expiry" class="block text-sm font-semibold">Validade (MM/AA) *</label>
+                      <input
+                        id="card-expiry"
+                        type="text"
+                        pInputText
+                        inputmode="numeric"
+                        autocomplete="off"
+                        [formField]="checkoutForm.card.expiry"
+                        (input)="onCardExpiryInput($event)"
+                        [class.p-invalid]="isFieldInvalid(checkoutForm.card.expiry())"
+                        [attr.aria-invalid]="isFieldInvalid(checkoutForm.card.expiry())"
+                        [attr.aria-describedby]="
+                          isFieldInvalid(checkoutForm.card.expiry()) ? 'card-expiry-error' : null
+                        "
+                        class="w-full font-mono"
+                        placeholder="12/29"
+                      />
+                      @if (isFieldInvalid(checkoutForm.card.expiry())) {
+                        <p id="card-expiry-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                          {{ checkoutForm.card.expiry().errors()[0].message }}
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1">
+                      <label for="card-cvv" class="block text-sm font-semibold">CVV *</label>
+                      <input
+                        id="card-cvv"
+                        type="text"
+                        pInputText
+                        inputmode="numeric"
+                        autocomplete="off"
+                        [formField]="checkoutForm.card.cvv"
+                        (input)="onCardCvvInput($event)"
+                        [class.p-invalid]="isFieldInvalid(checkoutForm.card.cvv())"
+                        [attr.aria-invalid]="isFieldInvalid(checkoutForm.card.cvv())"
+                        [attr.aria-describedby]="isFieldInvalid(checkoutForm.card.cvv()) ? 'card-cvv-error' : null"
+                        class="w-full font-mono"
+                        placeholder="123"
+                      />
+                      @if (isFieldInvalid(checkoutForm.card.cvv())) {
+                        <p id="card-cvv-error" class="text-xs font-medium text-rose-700 dark:text-rose-300">
+                          {{ checkoutForm.card.cvv().errors()[0].message }}
+                        </p>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </fieldset>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-5">
+              <p class="flex items-center gap-1.5 text-xs ls-text-muted">
+                <svg data-p-icon="lock" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+                <span>
+                  {{
+                    gatewaySession.isMockMode()
+                      ? "Envio em Modo Mock Local (nenhuma cobrança real)."
+                      : "Envio autenticado em Staging com token em memória."
+                  }}
+                </span>
+              </p>
+
+              <button
+                type="submit"
+                pButton
+                [disabled]="isBusy() || cartService.isEmpty()"
+                class="ls-btn-primary inline-flex items-center gap-2 px-6 py-2.5 font-semibold"
+              >
+                <span> Finalizar pedido • {{ cartService.subtotal() | currency: "BRL" : "symbol" : "1.2-2" }} </span>
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+
+      <aside aria-labelledby="order-summary-title" class="lg:col-span-5">
+        <div class="ls-surface sticky top-24 space-y-4 rounded-2xl p-6 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="order-summary-title" class="text-lg font-bold">Resumo do pedido</h2>
+            <span class="text-xs font-semibold ls-text-muted">{{ cartService.totalItems() }} item(ns)</span>
+          </div>
+
+          @if (cartService.isEmpty()) {
+            <p class="text-sm ls-text-muted">Carrinho limpo após o último pedido.</p>
+          } @else {
+            <ul class="divide-y divide-[var(--border-subtle)]">
+              @for (item of cartService.items(); track item.product.id) {
+                <li class="flex items-center gap-3 py-3">
+                  <img
+                    [ngSrc]="item.product.image"
+                    [alt]="item.product.imageAlt"
+                    width="64"
+                    height="48"
+                    class="h-12 w-16 shrink-0 rounded-lg object-cover"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-semibold">{{ item.product.name }}</p>
+                    <p class="text-xs ls-text-muted">
+                      {{ item.quantity }} × {{ item.product.price | currency: "BRL" : "symbol" : "1.2-2" }}
+                    </p>
+                  </div>
+                  <p class="text-sm font-bold tabular-nums">
+                    {{ item.product.price * item.quantity | currency: "BRL" : "symbol" : "1.2-2" }}
+                  </p>
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="space-y-2 border-t border-[var(--border-subtle)] pt-4 text-sm">
+            <div class="flex items-center justify-between">
+              <span class="ls-text-muted">Moeda</span>
+              <span class="font-medium">BRL (Real brasileiro)</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="ls-text-muted">Origem do pagamento</span>
+              <span class="font-semibold">
+                {{ gatewaySession.isMockMode() ? "Modo Mock Local" : "Staging Juntos Se Faz" }}
+              </span>
+            </div>
+            <div
+              class="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-base font-bold"
+            >
+              <span>Total</span>
+              <span class="ls-accent-text tabular-nums">
+                {{ displayTotal() | currency: "BRL" : "symbol" : "1.2-2" }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  }
+
+  <app-gateway-config-dialog [(visible)]="gatewayDialogOpen" (closeEvent)="onGatewayDialogClose($event)" />
+</div>

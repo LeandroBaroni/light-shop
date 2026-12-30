@@ -1,0 +1,432 @@
+<section
+  aria-labelledby="payment-status-heading"
+  [attr.aria-busy]="uiState() === 'loading' || busy()"
+  class="ls-surface space-y-5 rounded-2xl p-6 shadow-sm"
+>
+  <div class="sr-only" aria-live="polite" role="status">{{ liveMessage() }}</div>
+
+  @if (transaction(); as tx) {
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold"
+      [class.border-amber-600/40]="tx.source === 'mock'"
+      [class.bg-amber-50]="tx.source === 'mock'"
+      [class.text-amber-950]="tx.source === 'mock'"
+      [class.dark:bg-amber-950/60]="tx.source === 'mock'"
+      [class.dark:text-amber-100]="tx.source === 'mock'"
+      [class.border-teal-700/40]="tx.source === 'staging'"
+      [class.bg-teal-50]="tx.source === 'staging'"
+      [class.text-teal-950]="tx.source === 'staging'"
+      [class.dark:bg-teal-950/60]="tx.source === 'staging'"
+      [class.dark:text-teal-100]="tx.source === 'staging'"
+    >
+      <span>
+        @if (tx.source === "mock") {
+          Modo Mock Local (sem comunicação real nem aprovação real da gateway)
+        } @else {
+          Origem: Gateway Juntos Se Faz (Staging)
+        }
+      </span>
+      <span class="rounded-full border border-current/25 px-2 py-0.5 uppercase tracking-wide">
+        {{ tx.simulated ? "Simulado" : "Staging" }}
+      </span>
+    </div>
+  }
+
+  @switch (uiState()) {
+    @case ("loading") {
+      <div class="flex flex-col items-center justify-center gap-3 py-10 text-center">
+        <svg data-p-icon="spinner" class="h-10 w-10 animate-spin ls-accent-text" aria-hidden="true"></svg>
+        <h2 id="payment-status-heading" class="text-xl font-bold">Processando pagamento...</h2>
+        <p class="max-w-md text-sm ls-text-muted">
+          Aguarde a resposta da operação atual. Os controles ficam bloqueados para evitar envio duplicado.
+        </p>
+      </div>
+    }
+
+    @case ("pending") {
+      @if (transaction(); as tx) {
+        <div class="space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-200"
+            >
+              <svg data-p-icon="clock" class="h-6 w-6" aria-hidden="true"></svg>
+            </span>
+            <div>
+              <h2 id="payment-status-heading" class="text-xl font-bold">Pagamento iniciado (pendente)</h2>
+              <p class="text-sm ls-text-muted">
+                Use as ações de ciclo de vida abaixo para testar os retornos da gateway.
+              </p>
+            </div>
+          </div>
+
+          <dl class="ls-surface-muted grid grid-cols-1 gap-3 rounded-xl p-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="text-xs font-medium ls-text-muted">ID do pagamento</dt>
+              <dd class="font-mono font-semibold break-all">{{ tx.id }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium ls-text-muted">Status</dt>
+              <dd class="font-semibold uppercase">{{ tx.status }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium ls-text-muted">Ambiente</dt>
+              <dd class="font-medium">{{ tx.environment }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium ls-text-muted">Simulado</dt>
+              <dd class="font-medium">{{ tx.simulated ? "Sim (staging/mock)" : "Não" }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium ls-text-muted">Referência</dt>
+              <dd class="font-mono">{{ tx.reference }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium ls-text-muted">Valor</dt>
+              <dd class="font-bold tabular-nums ls-accent-text">
+                {{ tx.amount | currency: "BRL" : "symbol" : "1.2-2" }}
+              </dd>
+            </div>
+          </dl>
+
+          @if (tx.pixCode) {
+            <div
+              class="space-y-3 rounded-xl border border-[var(--color-tertiary-token)]/40 bg-[var(--surface-muted)] p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold">Código Pix simulado</h3>
+                <span
+                  class="rounded-full border border-amber-700/40 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+                >
+                  Código simulado — não pagável em bancos reais
+                </span>
+              </div>
+
+              <div class="ls-surface flex flex-col gap-3 rounded-lg p-3 sm:flex-row sm:items-center">
+                <code class="flex-1 break-all font-mono text-xs">{{ tx.pixCode }}</code>
+                <button
+                  type="button"
+                  pButton
+                  size="small"
+                  class="ls-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5"
+                  (click)="copyPix.emit(tx.pixCode)"
+                >
+                  @if (copiedMessage()) {
+                    <svg data-p-icon="check" class="h-4 w-4" aria-hidden="true"></svg>
+                    <span>Copiado!</span>
+                  } @else {
+                    <svg data-p-icon="copy" class="h-4 w-4" aria-hidden="true"></svg>
+                    <span>Copiar código Pix</span>
+                  }
+                </button>
+              </div>
+
+              @if (copiedMessage()) {
+                <p aria-live="polite" class="text-xs font-semibold text-[var(--color-tertiary-token)]">
+                  {{ copiedMessage() }}
+                </p>
+              }
+            </div>
+          }
+
+          <div class="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+            <p class="text-xs font-semibold uppercase tracking-wide ls-text-muted">
+              Ações de ciclo de vida do pagamento
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                pButton
+                size="small"
+                severity="success"
+                [disabled]="busy()"
+                (click)="lifecycleAction.emit('confirm')"
+                class="inline-flex items-center gap-1.5"
+              >
+                <svg data-p-icon="check-circle" class="h-4 w-4" aria-hidden="true"></svg>
+                <span>Confirmar (/confirm)</span>
+              </button>
+              <button
+                type="button"
+                pButton
+                size="small"
+                severity="success"
+                [outlined]="true"
+                [disabled]="busy()"
+                (click)="lifecycleAction.emit('approve')"
+              >
+                Aprovar (/approve)
+              </button>
+              <button
+                type="button"
+                pButton
+                size="small"
+                severity="warn"
+                [outlined]="true"
+                [disabled]="busy()"
+                (click)="lifecycleAction.emit('expire')"
+              >
+                Expirar (/expire)
+              </button>
+              <button
+                type="button"
+                pButton
+                size="small"
+                severity="danger"
+                [outlined]="true"
+                [disabled]="busy()"
+                (click)="lifecycleAction.emit('decline')"
+              >
+                Recusar (/decline)
+              </button>
+              <button
+                type="button"
+                pButton
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="busy()"
+                (click)="lifecycleAction.emit('cancel')"
+                class="inline-flex items-center gap-1.5"
+              >
+                <svg data-p-icon="ban" class="h-4 w-4" aria-hidden="true"></svg>
+                <span>Cancelar (/cancel)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    @case ("approved") {
+      <ng-container>
+        <div class="space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-200"
+            >
+              <svg data-p-icon="check-circle" class="h-6 w-6" aria-hidden="true"></svg>
+            </span>
+            <div>
+              <h2 id="payment-status-heading" class="text-xl font-bold">
+                {{ transaction()?.source === "mock" ? "Pagamento aprovado (simulação local)" : "Pagamento aprovado!" }}
+              </h2>
+              <p class="text-sm ls-text-muted">
+                {{
+                  transaction()?.source === "mock"
+                    ? "Atenção: este comprovante foi gerado localmente em Modo Mock e não representa aprovação real da gateway."
+                    : "Comprovante resumido do ambiente de homologação (Staging)."
+                }}
+              </p>
+            </div>
+          </div>
+          @if (transaction(); as tx) {
+            <dl class="ls-surface-muted grid grid-cols-1 gap-3 rounded-xl p-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt class="text-xs ls-text-muted">ID do pagamento</dt>
+                <dd class="font-mono font-semibold break-all">{{ tx.id }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs ls-text-muted">Status</dt>
+                <dd class="font-semibold uppercase">{{ tx.status }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs ls-text-muted">Referência</dt>
+                <dd class="font-mono">{{ tx.reference }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs ls-text-muted">Método</dt>
+                <dd class="font-medium">{{ methodLabel(tx.method) }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs ls-text-muted">Ambiente / Simulado</dt>
+                <dd class="font-medium">{{ tx.environment }} • {{ tx.simulated ? "Sim" : "Não" }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs ls-text-muted">Valor total</dt>
+                <dd class="font-bold tabular-nums ls-accent-text">
+                  {{ tx.amount | currency: "BRL" : "symbol" : "1.2-2" }}
+                </dd>
+              </div>
+            </dl>
+          }
+          <div class="flex flex-wrap gap-2">
+            <button type="button" pButton class="ls-btn-primary" (click)="newOrder.emit()">Novo pedido</button>
+          </div>
+        </div>
+      </ng-container>
+    }
+
+    @case ("confirmed") {
+      <div class="space-y-5">
+        <div class="flex items-start gap-3">
+          <span
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-200"
+          >
+            <svg data-p-icon="check-circle" class="h-6 w-6" aria-hidden="true"></svg>
+          </span>
+          <div>
+            <h2 id="payment-status-heading" class="text-xl font-bold">
+              {{
+                transaction()?.source === "mock" ? "Pagamento confirmado (simulação local)" : "Pagamento confirmado!"
+              }}
+            </h2>
+            <p class="text-sm ls-text-muted">
+              {{
+                transaction()?.source === "mock"
+                  ? "Atenção: este comprovante foi gerado localmente em Modo Mock e não representa aprovação real da gateway."
+                  : "Comprovante resumido do ambiente de homologação (Staging)."
+              }}
+            </p>
+          </div>
+        </div>
+        @if (transaction(); as tx) {
+          <dl class="ls-surface-muted grid grid-cols-1 gap-3 rounded-xl p-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="text-xs ls-text-muted">ID do pagamento</dt>
+              <dd class="font-mono font-semibold break-all">{{ tx.id }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs ls-text-muted">Status</dt>
+              <dd class="font-semibold uppercase">{{ tx.status }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs ls-text-muted">Referência</dt>
+              <dd class="font-mono">{{ tx.reference }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs ls-text-muted">Método</dt>
+              <dd class="font-medium">{{ methodLabel(tx.method) }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs ls-text-muted">Ambiente / Simulado</dt>
+              <dd class="font-medium">{{ tx.environment }} • {{ tx.simulated ? "Sim" : "Não" }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs ls-text-muted">Valor total</dt>
+              <dd class="font-bold tabular-nums ls-accent-text">
+                {{ tx.amount | currency: "BRL" : "symbol" : "1.2-2" }}
+              </dd>
+            </div>
+          </dl>
+        }
+        <div class="flex flex-wrap gap-2">
+          <button type="button" pButton class="ls-btn-primary" (click)="newOrder.emit()">Novo pedido</button>
+        </div>
+      </div>
+    }
+
+    @case ("cancelled") {
+      <div class="space-y-4">
+        <div class="flex items-start gap-3">
+          <span class="ls-surface-muted inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+            <svg data-p-icon="ban" class="h-6 w-6 ls-text-muted" aria-hidden="true"></svg>
+          </span>
+          <div>
+            <h2 id="payment-status-heading" class="text-xl font-bold">Pagamento cancelado</h2>
+            <p class="text-sm ls-text-muted">
+              A transação foi cancelada. Você pode retomar o checkout ou iniciar um novo pedido.
+            </p>
+          </div>
+        </div>
+
+        @if (transaction(); as tx) {
+          <dl class="ls-surface-muted grid grid-cols-1 gap-3 rounded-xl p-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="text-xs ls-text-muted">ID</dt>
+              <dd class="font-mono font-semibold break-all">{{ tx.id }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs ls-text-muted">Referência</dt>
+              <dd class="font-mono">{{ tx.reference }}</dd>
+            </div>
+          </dl>
+        }
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" pButton [outlined]="true" severity="secondary" (click)="editCheckout.emit()">
+            Voltar ao checkout
+          </button>
+          <button type="button" pButton class="ls-btn-primary" (click)="newOrder.emit()">Novo pedido</button>
+        </div>
+      </div>
+    }
+
+    @default {
+      <div role="alert" class="space-y-4">
+        <div class="flex items-start gap-3">
+          <span
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-200"
+          >
+            @if (uiState() === "expired") {
+              <svg data-p-icon="exclamation-triangle" class="h-6 w-6" aria-hidden="true"></svg>
+            } @else if (uiState() === "declined") {
+              <svg data-p-icon="times-circle" class="h-6 w-6" aria-hidden="true"></svg>
+            } @else {
+              <svg data-p-icon="exclamation-circle" class="h-6 w-6" aria-hidden="true"></svg>
+            }
+          </span>
+          <div class="space-y-1">
+            <h2 id="payment-status-heading" class="text-xl font-bold">{{ failureTitle() }}</h2>
+            <p class="text-sm ls-text-muted">{{ failureDescription() }}</p>
+          </div>
+        </div>
+
+        @if (error(); as err) {
+          <div
+            class="rounded-xl border border-rose-700/30 bg-rose-50 p-3 text-sm text-rose-950 dark:border-rose-400/30 dark:bg-rose-950/40 dark:text-rose-100"
+          >
+            <p class="font-semibold">
+              Código: <code class="font-mono">{{ err.code }}</code>
+              @if (err.httpStatus > 0) {
+                <span> (HTTP {{ err.httpStatus }})</span>
+              }
+            </p>
+            <p class="mt-1">{{ err.guidance }}</p>
+          </div>
+        }
+
+        @if (transaction(); as tx) {
+          <dl class="ls-surface-muted grid grid-cols-1 gap-3 rounded-xl p-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="text-xs ls-text-muted">ID</dt>
+              <dd class="font-mono font-semibold break-all">{{ tx.id }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs ls-text-muted">Status</dt>
+              <dd class="font-semibold uppercase">{{ tx.status }}</dd>
+            </div>
+          </dl>
+        }
+
+        <div class="flex flex-wrap gap-2">
+          @if (transaction()) {
+            <button
+              type="button"
+              pButton
+              class="ls-btn-primary inline-flex items-center gap-1.5"
+              [disabled]="busy()"
+              (click)="lifecycleAction.emit('retry')"
+            >
+              <svg data-p-icon="refresh" class="h-4 w-4" aria-hidden="true"></svg>
+              <span>Tentar novamente (/retry)</span>
+            </button>
+          }
+          <button type="button" pButton [outlined]="true" severity="secondary" (click)="editCheckout.emit()">
+            Ajustar dados
+          </button>
+          @if (error()?.code === "invalid_token") {
+            <button type="button" pButton [outlined]="true" severity="secondary" (click)="openGatewayConfig.emit()">
+              Configurar token
+            </button>
+          }
+          @if (error()?.suggestMock) {
+            <button type="button" pButton [outlined]="true" severity="warn" (click)="switchToMock.emit()">
+              Usar Modo Mock Local
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>
