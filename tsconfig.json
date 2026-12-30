@@ -3,6 +3,7 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "baseUrl": "./",
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
@@ -12,7 +13,20 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "ignoreDeprecations": "6.0",
+    "module": "preserve",
+    "paths": {
+      "@components/*": ["src/app/components/*"],
+      "@enums/*": ["src/app/core/enums/*"],
+      "@interfaces/*": ["src/app/core/interfaces/*"],
+      "@guards/*": ["src/app/core/guards/*"],
+      "@exceptions/*": ["src/app/core/exceptions/*"],
+      "@services/*": ["src/app/core/services/*"],
+      "@directives/*": ["src/app/shared/directives/*"],
+      "@utils/*": ["src/app/core/utils/*"],
+      "@pipes/*": ["src/app/shared/pipes/*"],
+      "@typings/*": ["src/app/core/typings/*"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

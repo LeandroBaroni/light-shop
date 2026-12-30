@@ -1,3 +1,41 @@
 /* You can add global styles to this file, and also import other style files */
 
-@import 'tailwindcss';
+@import "tailwindcss";
+
+@custom-variant dark {
+  &:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(.light, .light *, [data-theme="light"], [data-theme="light"] *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  --color-primary-token: #660066;
+  --color-secondary-token: #8e4585;
+  --color-tertiary-token: #007a7a;
+}
+
+:root.dark,
+:root[data-theme="dark"] {
+  --color-primary-token: #660066;
+  --color-secondary-token: #c97fc0;
+  --color-tertiary-token: #38c6c6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]) {
+    --color-primary-token: #660066;
+    --color-secondary-token: #c97fc0;
+    --color-tertiary-token: #38c6c6;
+  }
+}
+
+@theme inline {
+  --color-primary: var(--color-primary-token);
+  --color-secondary: var(--color-secondary-token);
+  --color-tertiary: var(--color-tertiary-token);
+}
