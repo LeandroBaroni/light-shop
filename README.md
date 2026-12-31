@@ -94,6 +94,8 @@ A LightShop foi construída pensando na proteção dos seus dados e sem guardar 
 - **Aviso claro se faltar token:** ao selecionar **Staging Juntos Se Faz** sem informar token, a janela mostra um alerta explicando que requisições podem retornar erro `401 invalid_token`. Se você aplicar esse modo mesmo sem token, o topo da loja também mostra **Staging (sem token)** (**Staging!** no celular).
 - **Possíveis bloqueios do navegador (CORS):** em produção real, chaves privadas devem sempre ficar em um servidor próprio (back-end/BFF), nunca no navegador. Em testes locais (`http://localhost:4304`), o navegador pode bloquear chamadas diretas para a gateway. Se isso acontecer (ou em erros `401` / `503`), a loja explica o problema e oferece um botão para alternar para o **Modo Mock Local**.
 
+> **Observação sobre o cadastro na Juntos Se Faz:** durante o desenvolvimento, foi feita uma tentativa de criação de conta no painel da **Juntos Se Faz** (`https://www.juntosefaz.com.br/`) para obter um token de testes (Staging). O processo exigia a confirmação por meio de uma mensagem enviada por e-mail, porém **esse e-mail de confirmação não chegou**. Por isso, a demonstração imediata funciona pelo **Modo Mock Local** (claramente identificado na tela, sem simular aprovação real da gateway). Toda a integração com a API REST v1 de Staging continua implementada, validada por testes automatizados com HTTP simulado e pronta para receber um Bearer token válido pela interface caso a equipe avaliadora possua um.
+
 ### Passo a passo para informar um token de Staging
 
 1. Clique no selo do topo da tela (**Modo Mock Local**, **Staging Juntos Se Faz** ou **Staging (sem token)**).
@@ -156,6 +158,7 @@ Abra a pasta do projeto no terminal e execute um comando por vez:
 | Banco de dados (schema, migrations, seed) | **Não aplicável (aplicação 100% front-end sem back-end próprio)** |
 | Swagger UI próprio | **Não aplicável (aplicação 100% front-end sem back-end próprio)** — documentação oficial da gateway externa em <https://www.juntosefaz.com.br/gateway> |
 | URL de API hospedada própria | **Não aplicável (aplicação 100% front-end sem back-end próprio)** — gateway externa de Staging consumida em <https://www.juntosefaz.com.br/gateway> (`https://www.juntosefaz.com.br/gateway/api/v1`) |
+| Token de Staging (Juntos Se Faz) | Tentativa de criação de conta realizada em <https://www.juntosefaz.com.br/>, porém o e-mail de confirmação exigido pelo painel **não chegou**. Demonstração imediata disponível via **Modo Mock Local** transparente; integração Staging pronta para uso com token válido |
 
 ---
 
