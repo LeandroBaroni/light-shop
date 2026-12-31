@@ -125,4 +125,41 @@ describe('GatewayConfigDialog', () => {
     expect(gatewayFacade.hasToken()).toBe(false);
     expect(gatewayFacade.mode()).toBe('mock');
   });
+
+  it('shows accessible warning only when staging mode is selected without a token and omits Authorization when testing empty draft token', async () => {
+    gatewayFacade.applyConfig({
+      mode: 'staging',
+      baseUrl: DEFAULT_GATEWAY_BASE_URL,
+      token: 'stg_secret_8888'
+    });
+
+    const fixture = TestBed.createComponent(GatewayConfigDialog);
+    const component = fixture.componentInstance;
+    component.visible.set(true);
+    component.onDialogShow();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.body.textContent).not.toContain('Staging sem Bearer token');
+
+    component.onTokenInput({ target: { value: '   ' } } as unknown as Event);
+    fixture.detectChanges();
+    const warning = document.body.querySelector('div[role="status"]');
+    expect(warning?.textContent).toContain('Staging sem Bearer token');
+
+    const healthPromise = component.verifyStagingHealth();
+    const req = httpMock.expectOne(`${DEFAULT_GATEWAY_BASE_URL}/health`);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({ status: 'ok', environment: 'staging' });
+    await healthPromise;
+    fixture.detectChanges();
+
+    expect(gatewayFacade.getTokenSnapshot()).toBe('stg_secret_8888');
+
+    const mockRadio = document.body.querySelector('input[name="gatewayMode"][value="mock"]') as HTMLInputElement;
+    mockRadio.click();
+    mockRadio.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(document.body.textContent).not.toContain('Staging sem Bearer token');
+  });
 });

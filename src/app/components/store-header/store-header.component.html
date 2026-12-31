@@ -2,66 +2,79 @@
   class="sticky top-0 z-40 border-0 border-b border-solid border-(--border-subtle) bg-(--surface-card)/95 backdrop-blur"
 >
   <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-    <div class="flex items-center gap-6">
+    <a
+      routerLink="/"
+      class="order-1 flex items-center gap-2 rounded-lg text-lg font-bold tracking-tight no-underline"
+      aria-label="LightShop — Ir para a vitrine"
+    >
+      <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
+        <svg data-p-icon="bolt" class="h-5 w-5" aria-hidden="true"></svg>
+      </span>
+      <span class="ls-accent-text">Light<span class="text-(--text-primary)">Shop</span></span>
+    </a>
+
+    <nav
+      aria-label="Navegação principal"
+      class="order-3 flex w-full items-center gap-2 border-0 border-t border-solid border-(--border-subtle) pt-2 sm:order-2 sm:mr-auto sm:ml-4 sm:w-auto sm:gap-4 sm:border-t-0 sm:pt-0"
+    >
       <a
         routerLink="/"
-        class="flex items-center gap-2 rounded-lg text-lg font-bold tracking-tight no-underline"
-        aria-label="LightShop — Ir para a vitrine"
+        routerLinkActive="font-semibold ls-accent-text"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="rounded-md px-2 py-1 text-sm ls-text-muted transition hover:text-(--text-primary)"
       >
-        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
-          <svg data-p-icon="bolt" class="h-5 w-5" aria-hidden="true"></svg>
-        </span>
-        <span class="ls-accent-text">Light<span class="text-(--text-primary)">Shop</span></span>
+        Catálogo
       </a>
+      <a
+        routerLink="/checkout"
+        routerLinkActive="font-semibold ls-accent-text"
+        class="rounded-md px-2 py-1 text-sm ls-text-muted transition hover:text-(--text-primary)"
+      >
+        Checkout
+      </a>
+    </nav>
 
-      <nav aria-label="Navegação principal" class="hidden items-center gap-4 sm:flex">
-        <a
-          routerLink="/"
-          routerLinkActive="font-semibold ls-accent-text"
-          [routerLinkActiveOptions]="{ exact: true }"
-          class="rounded-md px-2 py-1 text-sm ls-text-muted transition hover:text-(--text-primary)"
-        >
-          Catálogo
-        </a>
-        <a
-          routerLink="/checkout"
-          routerLinkActive="font-semibold ls-accent-text"
-          class="rounded-md px-2 py-1 text-sm ls-text-muted transition hover:text-(--text-primary)"
-        >
-          Checkout
-        </a>
-      </nav>
-    </div>
-
-    <div class="flex items-center gap-2">
+    <div class="order-2 flex items-center gap-2 sm:order-3">
       <button
         type="button"
         (click)="openGatewayConfig.emit()"
         class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition"
-        [class.border-amber-600/40]="shellFacade.isMockMode()"
-        [class.bg-amber-50]="shellFacade.isMockMode()"
-        [class.text-amber-900]="shellFacade.isMockMode()"
-        [class.dark:bg-amber-950/60]="shellFacade.isMockMode()"
-        [class.dark:text-amber-200]="shellFacade.isMockMode()"
-        [class.dark:border-amber-400/40]="shellFacade.isMockMode()"
-        [class.border-teal-700/40]="shellFacade.isStagingMode()"
-        [class.bg-teal-50]="shellFacade.isStagingMode()"
-        [class.text-teal-900]="shellFacade.isStagingMode()"
-        [class.dark:bg-teal-950/60]="shellFacade.isStagingMode()"
-        [class.dark:text-teal-200]="shellFacade.isStagingMode()"
-        [class.dark:border-teal-400/40]="shellFacade.isStagingMode()"
+        [class.border-amber-600/40]="shellFacade.isMockMode() || shellFacade.isStagingWithoutToken()"
+        [class.bg-amber-50]="shellFacade.isMockMode() || shellFacade.isStagingWithoutToken()"
+        [class.text-amber-900]="shellFacade.isMockMode() || shellFacade.isStagingWithoutToken()"
+        [class.dark:bg-amber-950/60]="shellFacade.isMockMode() || shellFacade.isStagingWithoutToken()"
+        [class.dark:text-amber-200]="shellFacade.isMockMode() || shellFacade.isStagingWithoutToken()"
+        [class.dark:border-amber-400/40]="shellFacade.isMockMode() || shellFacade.isStagingWithoutToken()"
+        [class.border-teal-700/40]="shellFacade.isStagingMode() && shellFacade.hasGatewayToken()"
+        [class.bg-teal-50]="shellFacade.isStagingMode() && shellFacade.hasGatewayToken()"
+        [class.text-teal-900]="shellFacade.isStagingMode() && shellFacade.hasGatewayToken()"
+        [class.dark:bg-teal-950/60]="shellFacade.isStagingMode() && shellFacade.hasGatewayToken()"
+        [class.dark:text-teal-200]="shellFacade.isStagingMode() && shellFacade.hasGatewayToken()"
+        [class.dark:border-teal-400/40]="shellFacade.isStagingMode() && shellFacade.hasGatewayToken()"
         [attr.aria-label]="
           shellFacade.isMockMode()
             ? 'Modo Mock Local ativo. Abrir configuração da gateway.'
-            : 'Modo Staging ativo. Abrir configuração da gateway.'
+            : shellFacade.isStagingWithoutToken()
+              ? 'Modo Staging ativo sem token em memória. Abrir configuração da gateway.'
+              : 'Modo Staging ativo. Abrir configuração da gateway.'
         "
       >
-        <svg data-p-icon="cog" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        @if (shellFacade.isStagingWithoutToken()) {
+          <svg data-p-icon="exclamation-triangle" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        } @else {
+          <svg data-p-icon="cog" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        }
         <span class="hidden sm:inline">
-          {{ shellFacade.isMockMode() ? "Modo Mock Local" : "Staging Juntos Se Faz" }}
+          {{
+            shellFacade.isMockMode()
+              ? "Modo Mock Local"
+              : shellFacade.isStagingWithoutToken()
+                ? "Staging (sem token)"
+                : "Staging Juntos Se Faz"
+          }}
         </span>
         <span class="sm:hidden">
-          {{ shellFacade.isMockMode() ? "Mock" : "Staging" }}
+          {{ shellFacade.isMockMode() ? "Mock" : shellFacade.isStagingWithoutToken() ? "Staging!" : "Staging" }}
         </span>
       </button>
 

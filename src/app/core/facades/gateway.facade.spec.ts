@@ -141,11 +141,18 @@ describe('GatewayFacade', () => {
       source: 'staging',
       errorCode: 'sandbox_unavailable'
     };
-    paymentServiceMock.checkHealth.mockReturnValueOnce(of(unavailableStatus));
+    let tokenDuringCheck: string | undefined;
+    paymentServiceMock.checkHealth.mockImplementationOnce(() => {
+      tokenDuringCheck = currentToken;
+      return of(unavailableStatus);
+    });
 
     const failResult = await facade.verifyStagingHealth('https://custom.example/api', '   ');
     expect(failResult).toEqual(unavailableStatus);
+    expect(tokenDuringCheck).toBe('');
+    expect(sessionMock.setToken).toHaveBeenCalledWith('   ');
     expect(sessionMock.setToken).toHaveBeenLastCalledWith('prev_token');
+    expect(currentToken).toBe('prev_token');
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'error', summary: 'Falha ao consultar Staging' })
     );

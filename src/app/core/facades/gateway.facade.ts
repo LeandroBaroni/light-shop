@@ -55,9 +55,7 @@ export class GatewayFacade {
     const previousUrl = this.gatewaySession.baseUrl();
     const previousToken = this.gatewaySession.getTokenForRequest();
     this.gatewaySession.setBaseUrl(draftBaseUrl);
-    if (draftToken.trim()) {
-      this.gatewaySession.setToken(draftToken);
-    }
+    this.gatewaySession.setToken(draftToken);
 
     try {
       const health = await firstValueFrom(this.paymentService.checkHealth());

@@ -1,4 +1,4 @@
-import { Component, inject, model, output, signal } from '@angular/core';
+import { Component, computed, inject, model, output, signal } from '@angular/core';
 import { GatewayFacade } from '@facades/gateway.facade';
 import { DrawerOutput } from '@interfaces/drawer-output.interface';
 import { GatewayConfigResult, GatewayMode } from '@interfaces/payment.interface';
@@ -33,17 +33,20 @@ import { InputText } from 'primeng/inputtext';
   templateUrl: './gateway-config-dialog.component.html'
 })
 export class GatewayConfigDialog {
-  protected readonly gatewayFacade = inject(GatewayFacade);
+  protected gatewayFacade = inject(GatewayFacade);
 
-  protected readonly defaultBaseUrl = this.gatewayFacade.defaultBaseUrl;
-  protected readonly draftMode = signal<GatewayMode>('mock');
-  protected readonly draftBaseUrl = signal(this.gatewayFacade.defaultBaseUrl);
-  protected readonly draftToken = signal('');
-  protected readonly showToken = signal(false);
+  protected defaultBaseUrl = this.gatewayFacade.defaultBaseUrl;
+  protected draftMode = signal<GatewayMode>('mock');
+  protected draftBaseUrl = signal(this.gatewayFacade.defaultBaseUrl);
+  protected draftToken = signal('');
+  protected showToken = signal(false);
+  protected showMissingStagingTokenWarning = computed(
+    () => this.draftMode() === 'staging' && this.draftToken().trim().length === 0
+  );
   private closeEmitted = false;
 
-  readonly visible = model(false);
-  readonly closeEvent = output<DrawerOutput<GatewayConfigResult>>();
+  visible = model(false);
+  closeEvent = output<DrawerOutput<GatewayConfigResult>>();
 
   onDialogShow(): void {
     this.closeEmitted = false;

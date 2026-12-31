@@ -7,12 +7,16 @@ import { StoreHeaderComponent } from './store-header';
 describe('StoreHeaderComponent', () => {
   const isMockMode = signal(true);
   const isStagingMode = signal(false);
+  const hasGatewayToken = signal(false);
+  const isStagingWithoutToken = signal(false);
   const isDark = signal(false);
   const cartTotalItems = signal(2);
 
   const shellFacadeMock = {
     isMockMode: isMockMode.asReadonly(),
     isStagingMode: isStagingMode.asReadonly(),
+    hasGatewayToken: hasGatewayToken.asReadonly(),
+    isStagingWithoutToken: isStagingWithoutToken.asReadonly(),
     isDark: isDark.asReadonly(),
     cartTotalItems: cartTotalItems.asReadonly(),
     toggleTheme: vi.fn()
@@ -21,6 +25,8 @@ describe('StoreHeaderComponent', () => {
   beforeEach(async () => {
     isMockMode.set(true);
     isStagingMode.set(false);
+    hasGatewayToken.set(false);
+    isStagingWithoutToken.set(false);
     isDark.set(false);
     cartTotalItems.set(2);
     vi.clearAllMocks();
@@ -56,6 +62,8 @@ describe('StoreHeaderComponent', () => {
   it('renders staging mode and dark mode states and delegates theme toggle', async () => {
     isMockMode.set(false);
     isStagingMode.set(true);
+    hasGatewayToken.set(true);
+    isStagingWithoutToken.set(false);
     isDark.set(true);
     cartTotalItems.set(5);
 
@@ -65,7 +73,7 @@ describe('StoreHeaderComponent', () => {
 
     expect(el.textContent).toContain('Staging Juntos Se Faz');
     const gatewayBtn = Array.from(el.querySelectorAll('button')).find(btn =>
-      btn.getAttribute('aria-label')?.includes('Modo Staging ativo')
+      btn.getAttribute('aria-label')?.includes('Modo Staging ativo.')
     );
     expect(gatewayBtn).toBeTruthy();
 
@@ -76,6 +84,41 @@ describe('StoreHeaderComponent', () => {
 
     themeBtn.click();
     expect(shellFacadeMock.toggleTheme).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders warning indicator when staging mode is active without token', async () => {
+    isMockMode.set(false);
+    isStagingMode.set(true);
+    hasGatewayToken.set(false);
+    isStagingWithoutToken.set(true);
+
+    const fixture = TestBed.createComponent(StoreHeaderComponent);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('Staging (sem token)');
+    expect(el.textContent).toContain('Staging!');
+    expect(el.querySelector('svg[data-p-icon="exclamation-triangle"]')).toBeTruthy();
+
+    const gatewayBtn = Array.from(el.querySelectorAll('button')).find(btn =>
+      btn.getAttribute('aria-label')?.includes('Modo Staging ativo sem token em memória')
+    );
+    expect(gatewayBtn).toBeTruthy();
+  });
+
+  it('keeps primary navigation links visible on mobile viewports', async () => {
+    const fixture = TestBed.createComponent(StoreHeaderComponent);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const nav = el.querySelector('nav[aria-label="Navegação principal"]');
+    expect(nav).toBeTruthy();
+    expect(nav?.classList.contains('hidden')).toBe(false);
+    expect(nav?.classList.contains('flex')).toBe(true);
+
+    const links = Array.from(nav?.querySelectorAll('a') ?? []);
+    expect(links.map(link => link.textContent?.trim())).toEqual(['Catálogo', 'Checkout']);
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/', '/checkout']);
   });
 
   it('emits openGatewayConfig and openCart events', async () => {

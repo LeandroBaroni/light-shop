@@ -129,6 +129,21 @@
           </button>
         }
       </div>
+
+      @if (showMissingStagingTokenWarning()) {
+        <div
+          role="status"
+          aria-live="polite"
+          class="flex items-start gap-2 rounded-xl border border-amber-700/30 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-400/30 dark:bg-amber-950/50 dark:text-amber-100"
+        >
+          <svg data-p-icon="exclamation-triangle" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+          <p>
+            <strong>Staging sem Bearer token:</strong> nenhum token foi informado em memória. Requisições autenticadas
+            (<code>POST /orders</code>, <code>POST /payments</code> e ações de ciclo de vida) podem retornar
+            <code>401 invalid_token</code>. Informe um token acima ou alterne para o Modo Mock Local.
+          </p>
+        </div>
+      }
     </div>
 
     <div class="ls-surface-muted space-y-2.5 rounded-xl p-3">

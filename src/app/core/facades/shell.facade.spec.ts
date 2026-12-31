@@ -11,6 +11,7 @@ describe('ShellFacade', () => {
   const totalItems = signal(0);
   const isMockMode = signal(true);
   const isStagingMode = signal(false);
+  const hasToken = signal(false);
 
   const themeServiceMock = {
     theme: theme.asReadonly(),
@@ -25,7 +26,8 @@ describe('ShellFacade', () => {
 
   const gatewaySessionMock = {
     isMockMode: isMockMode.asReadonly(),
-    isStagingMode: isStagingMode.asReadonly()
+    isStagingMode: isStagingMode.asReadonly(),
+    hasToken: hasToken.asReadonly()
   };
 
   let facade: ShellFacade;
@@ -36,6 +38,7 @@ describe('ShellFacade', () => {
     totalItems.set(0);
     isMockMode.set(true);
     isStagingMode.set(false);
+    hasToken.set(false);
     vi.clearAllMocks();
 
     TestBed.configureTestingModule({
@@ -56,6 +59,8 @@ describe('ShellFacade', () => {
     expect(facade.cartTotalItems()).toBe(0);
     expect(facade.isMockMode()).toBe(true);
     expect(facade.isStagingMode()).toBe(false);
+    expect(facade.hasGatewayToken()).toBe(false);
+    expect(facade.isStagingWithoutToken()).toBe(false);
 
     theme.set('dark');
     isDark.set(true);
@@ -68,6 +73,12 @@ describe('ShellFacade', () => {
     expect(facade.cartTotalItems()).toBe(3);
     expect(facade.isMockMode()).toBe(false);
     expect(facade.isStagingMode()).toBe(true);
+    expect(facade.hasGatewayToken()).toBe(false);
+    expect(facade.isStagingWithoutToken()).toBe(true);
+
+    hasToken.set(true);
+    expect(facade.hasGatewayToken()).toBe(true);
+    expect(facade.isStagingWithoutToken()).toBe(false);
   });
 
   it('delegates theme actions to ThemeService', () => {
