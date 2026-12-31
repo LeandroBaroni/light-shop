@@ -245,10 +245,9 @@ export class PaymentService {
           description: fallbackContext?.description ?? '',
           metadata: {}
         };
-        const normalized = this.normalizePaymentResponse(raw, fallbackPayload, fallbackContext?.orderId);
+        const normalized = this.normalizePaymentResponse(raw, fallbackPayload, fallbackContext?.orderId, paymentId);
         return {
           ...normalized,
-          id: normalized.id || paymentId,
           pixCode: normalized.pixCode ?? fallbackContext?.pixCode,
           createdAt: fallbackContext?.createdAt ?? normalized.createdAt,
           updatedAt: normalized.updatedAt ?? new Date().toISOString()
@@ -358,9 +357,14 @@ export class PaymentService {
     return headers;
   }
 
-  private normalizePaymentResponse(raw: unknown, payload: CreatePaymentPayload, orderId?: string): PaymentTransaction {
+  private normalizePaymentResponse(
+    raw: unknown,
+    payload: CreatePaymentPayload,
+    orderId?: string,
+    fallbackId?: string
+  ): PaymentTransaction {
     const data = unwrapEnvelope(raw);
-    const id = readString(data, ['id', 'payment_id', 'paymentId']) ?? `pay_${Date.now()}`;
+    const id = readString(data, ['id', 'payment_id', 'paymentId']) ?? fallbackId ?? `pay_${Date.now()}`;
     const rawStatus = readString(data, ['status', 'state']) ?? 'pending';
     const amount = readNumber(data, ['amount', 'total']) ?? payload.amount;
     const rawMethod = readString(data, ['method', 'payment_method', 'paymentMethod']);

@@ -48,4 +48,14 @@ describe('ThemeService', () => {
     expect(doc.documentElement.classList.contains('light')).toBe(true);
     expect(doc.documentElement.getAttribute('data-theme')).toBe('light');
   });
+
+  it('handles missing documentElement safely', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: DOCUMENT, useValue: { documentElement: null } as unknown as Document }]
+    });
+    const safeService = TestBed.inject(ThemeService);
+    safeService.setTheme('dark');
+    expect(safeService.isDark()).toBe(true);
+  });
 });

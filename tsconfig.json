@@ -19,6 +19,7 @@
       "@interfaces/*": ["./src/app/core/interfaces/*"],
       "@guards/*": ["./src/app/core/guards/*"],
       "@exceptions/*": ["./src/app/core/exceptions/*"],
+      "@facades/*": ["./src/app/core/facades/*"],
       "@services/*": ["./src/app/core/services/*"],
       "@directives/*": ["./src/app/shared/directives/*"],
       "@utils/*": ["./src/app/core/utils/*"],

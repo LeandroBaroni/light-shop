@@ -38,30 +38,30 @@
         type="button"
         (click)="openGatewayConfig.emit()"
         class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition"
-        [class.border-amber-600/40]="gatewaySession.isMockMode()"
-        [class.bg-amber-50]="gatewaySession.isMockMode()"
-        [class.text-amber-900]="gatewaySession.isMockMode()"
-        [class.dark:bg-amber-950/60]="gatewaySession.isMockMode()"
-        [class.dark:text-amber-200]="gatewaySession.isMockMode()"
-        [class.dark:border-amber-400/40]="gatewaySession.isMockMode()"
-        [class.border-teal-700/40]="gatewaySession.isStagingMode()"
-        [class.bg-teal-50]="gatewaySession.isStagingMode()"
-        [class.text-teal-900]="gatewaySession.isStagingMode()"
-        [class.dark:bg-teal-950/60]="gatewaySession.isStagingMode()"
-        [class.dark:text-teal-200]="gatewaySession.isStagingMode()"
-        [class.dark:border-teal-400/40]="gatewaySession.isStagingMode()"
+        [class.border-amber-600/40]="shellFacade.isMockMode()"
+        [class.bg-amber-50]="shellFacade.isMockMode()"
+        [class.text-amber-900]="shellFacade.isMockMode()"
+        [class.dark:bg-amber-950/60]="shellFacade.isMockMode()"
+        [class.dark:text-amber-200]="shellFacade.isMockMode()"
+        [class.dark:border-amber-400/40]="shellFacade.isMockMode()"
+        [class.border-teal-700/40]="shellFacade.isStagingMode()"
+        [class.bg-teal-50]="shellFacade.isStagingMode()"
+        [class.text-teal-900]="shellFacade.isStagingMode()"
+        [class.dark:bg-teal-950/60]="shellFacade.isStagingMode()"
+        [class.dark:text-teal-200]="shellFacade.isStagingMode()"
+        [class.dark:border-teal-400/40]="shellFacade.isStagingMode()"
         [attr.aria-label]="
-          gatewaySession.isMockMode()
+          shellFacade.isMockMode()
             ? 'Modo Mock Local ativo. Abrir configuração da gateway.'
             : 'Modo Staging ativo. Abrir configuração da gateway.'
         "
       >
         <svg data-p-icon="cog" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
         <span class="hidden sm:inline">
-          {{ gatewaySession.isMockMode() ? "Modo Mock Local" : "Staging Juntos Se Faz" }}
+          {{ shellFacade.isMockMode() ? "Modo Mock Local" : "Staging Juntos Se Faz" }}
         </span>
         <span class="sm:hidden">
-          {{ gatewaySession.isMockMode() ? "Mock" : "Staging" }}
+          {{ shellFacade.isMockMode() ? "Mock" : "Staging" }}
         </span>
       </button>
 
@@ -71,15 +71,14 @@
         [outlined]="true"
         severity="secondary"
         size="small"
-        (click)="themeService.toggleTheme()"
-        [attr.aria-label]="themeService.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro'"
-        [attr.aria-pressed]="themeService.isDark()"
-        [iconOnly]="true"
+        (click)="shellFacade.toggleTheme()"
+        [attr.aria-label]="shellFacade.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro'"
+        [attr.aria-pressed]="shellFacade.isDark()"
       >
-        @if (themeService.isDark()) {
-          <svg data-p-icon="sun" class="h-4 w-4" aria-hidden="true"></svg>
+        @if (shellFacade.isDark()) {
+          <svg data-p-icon="sun" pButtonIcon class="h-4 w-4" aria-hidden="true"></svg>
         } @else {
-          <svg data-p-icon="moon" class="h-4 w-4" aria-hidden="true"></svg>
+          <svg data-p-icon="moon" pButtonIcon class="h-4 w-4" aria-hidden="true"></svg>
         }
       </button>
 
@@ -89,7 +88,7 @@
         size="small"
         class="ls-btn-primary relative inline-flex items-center gap-2"
         (click)="openCart.emit()"
-        [attr.aria-label]="'Abrir carrinho com ' + cartService.totalItems() + ' item(ns)'"
+        [attr.aria-label]="'Abrir carrinho com ' + shellFacade.cartTotalItems() + ' item(ns)'"
       >
         <svg data-p-icon="shopping-cart" class="h-4 w-4" aria-hidden="true"></svg>
         <span class="hidden sm:inline">Carrinho</span>
@@ -97,7 +96,7 @@
           class="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-[#660066]"
           aria-hidden="true"
         >
-          {{ cartService.totalItems() }}
+          {{ shellFacade.cartTotalItems() }}
         </span>
       </button>
     </div>

@@ -16,11 +16,11 @@
       size="small"
       (click)="gatewayDialogOpen.set(true)"
     >
-      {{ gatewaySession.isMockMode() ? "Modo Mock Local (configurar)" : "Staging ativo (configurar)" }}
+      {{ checkoutFacade.isMockMode() ? "Modo Mock Local (configurar)" : "Staging ativo (configurar)" }}
     </button>
   </div>
 
-  @if (cartService.isEmpty() && uiState() === "idle") {
+  @if (checkoutFacade.isCartEmpty() && checkoutFacade.uiState() === "idle") {
     <section class="ls-surface flex flex-col items-center gap-4 rounded-2xl p-10 text-center">
       <h2 class="text-xl font-bold">Seu carrinho está vazio</h2>
       <p class="max-w-md text-sm ls-text-muted">
@@ -33,13 +33,13 @@
   } @else {
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div class="lg:col-span-7">
-        @if (uiState() !== "idle") {
+        @if (checkoutFacade.uiState() !== "idle") {
           <app-payment-status-card
-            [uiState]="uiState()"
-            [transaction]="transaction()"
-            [error]="gatewayError()"
-            [busy]="isBusy()"
-            [copiedMessage]="copiedMessage()"
+            [uiState]="checkoutFacade.uiState()"
+            [transaction]="checkoutFacade.transaction()"
+            [error]="checkoutFacade.gatewayError()"
+            [busy]="checkoutFacade.isBusy()"
+            [copiedMessage]="checkoutFacade.copiedMessage()"
             (lifecycleAction)="onLifecycleAction($event)"
             (copyPix)="onCopyPix($event)"
             (newOrder)="onNewOrder()"
@@ -52,7 +52,7 @@
             novalidate
             (submit)="onSubmit($event)"
             class="ls-surface space-y-6 rounded-2xl p-6 shadow-sm"
-            [attr.aria-busy]="isBusy()"
+            [attr.aria-busy]="checkoutFacade.isBusy()"
           >
             @if (showErrorSummary() && errorSummary().length > 0) {
               <div
@@ -344,7 +344,7 @@
                 <svg data-p-icon="lock" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
                 <span>
                   {{
-                    gatewaySession.isMockMode()
+                    checkoutFacade.isMockMode()
                       ? "Envio em Modo Mock Local (nenhuma cobrança real)."
                       : "Envio autenticado em Staging com token em memória."
                   }}
@@ -354,10 +354,12 @@
               <button
                 type="submit"
                 pButton
-                [disabled]="isBusy() || cartService.isEmpty()"
+                [disabled]="checkoutFacade.isBusy() || checkoutFacade.isCartEmpty()"
                 class="ls-btn-primary inline-flex items-center gap-2 px-6 py-2.5 font-semibold"
               >
-                <span> Finalizar pedido • {{ cartService.subtotal() | currency: "BRL" : "symbol" : "1.2-2" }} </span>
+                <span>
+                  Finalizar pedido • {{ checkoutFacade.cartSubtotal() | currency: "BRL" : "symbol" : "1.2-2" }}
+                </span>
               </button>
             </div>
           </form>
@@ -368,22 +370,22 @@
         <div class="ls-surface sticky top-24 space-y-4 rounded-2xl p-6 shadow-sm">
           <div class="flex items-center justify-between gap-2">
             <h2 id="order-summary-title" class="text-lg font-bold">Resumo do pedido</h2>
-            <span class="text-xs font-semibold ls-text-muted">{{ cartService.totalItems() }} item(ns)</span>
+            <span class="text-xs font-semibold ls-text-muted">{{ checkoutFacade.cartTotalItems() }} item(ns)</span>
           </div>
 
-          @if (cartService.isEmpty()) {
+          @if (checkoutFacade.isCartEmpty()) {
             <p class="text-sm ls-text-muted">Carrinho limpo após o último pedido.</p>
           } @else {
             <ul class="divide-y divide-[var(--border-subtle)]">
-              @for (item of cartService.items(); track item.product.id) {
+              @for (item of checkoutFacade.cartItems(); track item.product.id; let idx = $index) {
                 <li class="flex items-center gap-3 py-3">
-                  <img
-                    [ngSrc]="item.product.image"
-                    [alt]="item.product.imageAlt"
-                    width="64"
-                    height="48"
-                    class="h-12 w-16 shrink-0 rounded-lg object-cover"
-                  />
+                  <div class="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-[var(--surface-muted)]">
+                    @if (idx === 0) {
+                      <img [ngSrc]="item.product.image" [alt]="item.product.imageAlt" fill class="object-cover" priority />
+                    } @else {
+                      <img [ngSrc]="item.product.image" [alt]="item.product.imageAlt" fill class="object-cover" />
+                    }
+                  </div>
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold">{{ item.product.name }}</p>
                     <p class="text-xs ls-text-muted">
@@ -406,7 +408,7 @@
             <div class="flex items-center justify-between">
               <span class="ls-text-muted">Origem do pagamento</span>
               <span class="font-semibold">
-                {{ gatewaySession.isMockMode() ? "Modo Mock Local" : "Staging Juntos Se Faz" }}
+                {{ checkoutFacade.isMockMode() ? "Modo Mock Local" : "Staging Juntos Se Faz" }}
               </span>
             </div>
             <div
@@ -414,7 +416,7 @@
             >
               <span>Total</span>
               <span class="ls-accent-text tabular-nums">
-                {{ displayTotal() | currency: "BRL" : "symbol" : "1.2-2" }}
+                {{ checkoutFacade.displayTotal() | currency: "BRL" : "symbol" : "1.2-2" }}
               </span>
             </div>
           </div>

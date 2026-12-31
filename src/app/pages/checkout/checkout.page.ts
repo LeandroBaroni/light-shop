@@ -1,27 +1,17 @@
-import { CurrencyPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { CurrencyPipe, NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { email, form, FormField, hidden, minLength, required, submit, validate } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { GatewayConfigDialog } from '@components/gateway-config-dialog/gateway-config-dialog';
 import { PaymentStatusCard } from '@components/payment-status-card/payment-status-card';
 import { CheckoutErrorItem, CheckoutFormModel } from '@interfaces/checkout.interface';
 import { DrawerOutput } from '@interfaces/drawer-output.interface';
-import {
-  CreatePaymentPayload,
-  GatewayConfigResult,
-  GatewayError,
-  PaymentLifecycleAction,
-  PaymentTransaction,
-  PaymentUiState
-} from '@interfaces/payment.interface';
+import { GatewayConfigResult, PaymentLifecycleAction } from '@interfaces/payment.interface';
 import { ArrowLeft } from '@primeicons/angular/arrow-left';
 import { CreditCard } from '@primeicons/angular/credit-card';
 import { ExclamationTriangle } from '@primeicons/angular/exclamation-triangle';
 import { Lock } from '@primeicons/angular/lock';
 import { Qrcode } from '@primeicons/angular/qrcode';
-import { CartService } from '@services/cart.service';
-import { GatewaySessionService } from '@services/gateway-session.service';
-import { PaymentService } from '@services/payment.service';
 import {
   detectCardBrand,
   digitsOnly,
@@ -31,29 +21,13 @@ import {
   generateOrderReference
 } from '@utils/formatters';
 import { isValidCardExpiry, isValidCpfCnpj, isValidCvv, isValidLuhn } from '@utils/validators';
-import { MessageService } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { firstValueFrom } from 'rxjs';
-
-const STATUS_TO_UI_STATE: Record<string, PaymentUiState> = {
-  pending: 'pending',
-  processing: 'pending',
-  awaiting_payment: 'pending',
-  approved: 'approved',
-  paid: 'approved',
-  confirmed: 'confirmed',
-  cancelled: 'cancelled',
-  canceled: 'cancelled',
-  declined: 'declined',
-  rejected: 'declined',
-  expired: 'expired',
-  failed: 'failed',
-  error: 'failed'
-};
+import { CheckoutFacade } from './facades/checkout.facade';
 
 @Component({
   selector: 'app-checkout-page',
+  providers: [CheckoutFacade],
   imports: [
     CurrencyPipe,
     NgOptimizedImage,
@@ -72,34 +46,12 @@ const STATUS_TO_UI_STATE: Record<string, PaymentUiState> = {
   templateUrl: './checkout.page.html'
 })
 export class CheckoutPage {
-  protected readonly cartService = inject(CartService);
-  protected readonly gatewaySession = inject(GatewaySessionService);
-  private readonly paymentService = inject(PaymentService);
-  private readonly messageService = inject(MessageService);
-  private readonly router = inject(Router);
-  private readonly document = inject(DOCUMENT);
+  protected readonly checkoutFacade = inject(CheckoutFacade);
 
   protected readonly gatewayDialogOpen = signal(false);
-  protected readonly uiState = signal<PaymentUiState>('idle');
-  protected readonly isBusy = signal(false);
-  protected readonly transaction = signal<PaymentTransaction | undefined>(undefined);
-  protected readonly gatewayError = signal<GatewayError | undefined>(undefined);
   protected readonly showErrorSummary = signal(false);
-  protected readonly copiedMessage = signal('');
 
-  protected readonly checkoutModel = signal<CheckoutFormModel>({
-    name: '',
-    email: '',
-    document: '',
-    reference: generateOrderReference(),
-    method: 'pix',
-    card: {
-      number: '',
-      holder: '',
-      expiry: '',
-      cvv: ''
-    }
-  });
+  protected readonly checkoutModel = signal<CheckoutFormModel>(this.createInitialModel());
 
   protected readonly checkoutForm = form(this.checkoutModel, s => {
     required(s.name, { message: 'Informe seu nome completo.' });
@@ -160,16 +112,11 @@ export class CheckoutPage {
     return digitsOnly(number).length >= 4 ? detectCardBrand(number) : '';
   });
 
-  protected readonly displayTotal = computed(() => {
-    const tx = this.transaction();
-    return tx && this.cartService.isEmpty() ? tx.amount : this.cartService.subtotal();
-  });
-
   protected readonly errorSummary = computed<CheckoutErrorItem[]>(() => {
     const items: CheckoutErrorItem[] = [];
     const pushIfError = (fieldId: string, label: string, errors: readonly { message?: string }[]): void => {
       if (errors.length > 0) {
-        items.push({ fieldId, label, message: errors[0].message ?? 'Valor inválido.' });
+        items.push({ fieldId, label, message: this.resolveErrorMessage(errors[0]) });
       }
     };
 
@@ -187,6 +134,10 @@ export class CheckoutPage {
 
     return items;
   });
+
+  protected resolveErrorMessage(error: { message?: string }): string {
+    return error.message ?? 'Valor inválido.';
+  }
 
   protected isFieldInvalid(field: { touched(): boolean; errors(): readonly unknown[] }): boolean {
     return field.touched() && field.errors().length > 0;
@@ -237,112 +188,49 @@ export class CheckoutPage {
   }
 
   protected focusField(fieldId: string): void {
-    this.document.getElementById(fieldId)?.focus();
+    this.checkoutFacade.focusField(fieldId);
   }
 
   protected onSubmit(event: Event): void {
     event.preventDefault();
-    if (this.isBusy() || this.cartService.isEmpty()) {
+    if (this.checkoutFacade.isBusy() || this.checkoutFacade.isCartEmpty()) {
       return;
     }
 
     this.showErrorSummary.set(true);
     void submit(this.checkoutForm, async () => {
-      await this.executePaymentCreation();
+      await this.checkoutFacade.submitPayment(this.checkoutModel());
     });
   }
 
   protected async onLifecycleAction(action: PaymentLifecycleAction): Promise<void> {
-    const current = this.transaction();
-    if (!current || this.isBusy()) {
-      return;
-    }
-
-    this.isBusy.set(true);
-    this.gatewayError.set(undefined);
-    this.copiedMessage.set('');
-    this.uiState.set('loading');
-
-    try {
-      const updated = await firstValueFrom(this.paymentService.runLifecycleAction(current.id, action, current));
-      const nextState = this.mapStatusToUiState(updated.status);
-      this.transaction.set(updated);
-      this.uiState.set(nextState);
-
-      const isFailureOutcome = nextState === 'declined' || nextState === 'failed' || nextState === 'expired';
-      this.messageService.add({
-        severity: isFailureOutcome ? 'error' : 'success',
-        summary: isFailureOutcome ? 'Pagamento não concluído' : 'Status atualizado',
-        detail: `Transação ${updated.id} atualizada para "${updated.status}".`
-      });
-    } catch (err) {
-      const mapped = this.paymentService.normalizeGatewayError(err);
-      this.gatewayError.set(mapped);
-      this.uiState.set('error');
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Erro na ação do pagamento',
-        detail: mapped.message
-      });
-    } finally {
-      this.isBusy.set(false);
-    }
+    await this.checkoutFacade.runLifecycleAction(action);
   }
 
   protected async onCopyPix(code: string): Promise<void> {
-    let copied = false;
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(code);
-        copied = true;
-      }
-    } catch {
-      copied = false;
-    }
-
-    if (!copied) {
-      const textarea = this.document.createElement('textarea');
-      textarea.value = code;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      this.document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        copied = this.document.execCommand('copy');
-      } catch {
-        copied = false;
-      } finally {
-        textarea.remove();
-      }
-    }
-
-    this.copiedMessage.set(
-      copied ? 'Código Pix simulado copiado para a área de transferência.' : 'Selecione e copie o código manualmente.'
-    );
+    await this.checkoutFacade.copyPixCode(code);
   }
 
   protected onEditCheckout(): void {
-    this.gatewayError.set(undefined);
-    this.copiedMessage.set('');
-    this.uiState.set('idle');
+    this.checkoutFacade.editCheckout();
   }
 
   protected onSwitchToMock(): void {
-    this.gatewaySession.setMode('mock');
-    this.gatewayError.set(undefined);
-    this.copiedMessage.set('');
-    this.uiState.set('idle');
+    this.checkoutFacade.switchToMockMode();
   }
 
   protected onNewOrder(): void {
-    this.cartService.clear();
-    this.transaction.set(undefined);
-    this.gatewayError.set(undefined);
-    this.copiedMessage.set('');
     this.showErrorSummary.set(false);
-    this.uiState.set('idle');
-    this.checkoutModel.set({
+    this.checkoutModel.set(this.createInitialModel());
+    void this.checkoutFacade.startNewOrder();
+  }
+
+  protected onGatewayDialogClose(_event: DrawerOutput<GatewayConfigResult>): void {
+    this.gatewayDialogOpen.set(false);
+  }
+
+  private createInitialModel(): CheckoutFormModel {
+    return {
       name: '',
       email: '',
       document: '',
@@ -354,79 +242,6 @@ export class CheckoutPage {
         expiry: '',
         cvv: ''
       }
-    });
-    this.router.navigateByUrl('/');
-  }
-
-  protected onGatewayDialogClose(_event: DrawerOutput<GatewayConfigResult>): void {
-    this.gatewayDialogOpen.set(false);
-  }
-
-  private async executePaymentCreation(): Promise<void> {
-    if (this.isBusy()) {
-      return;
-    }
-
-    const model = this.checkoutModel();
-    const docDigits = digitsOnly(model.document);
-    const itemsDescription = this.cartService
-      .items()
-      .map(item => `${item.quantity}x ${item.product.name}`)
-      .join(', ');
-
-    // Apenas metadados seguros são enviados — nunca PAN completo ou CVV.
-    const metadata: Record<string, string | number | boolean> = {
-      items_count: this.cartService.totalItems(),
-      document_type: docDigits.length === 14 ? 'CNPJ' : 'CPF',
-      store: 'light-shop'
     };
-
-    if (model.method === 'credit_card') {
-      const cardDigits = digitsOnly(model.card.number);
-      metadata['card_last4'] = cardDigits.slice(-4);
-      metadata['card_brand'] = detectCardBrand(model.card.number);
-    }
-
-    const payload: CreatePaymentPayload = {
-      amount: this.cartService.subtotal(),
-      currency: 'BRL',
-      reference: model.reference.trim(),
-      method: model.method,
-      name: model.name.trim(),
-      email: model.email.trim(),
-      description: `Pedido LightShop (${itemsDescription})`,
-      metadata
-    };
-
-    this.isBusy.set(true);
-    this.gatewayError.set(undefined);
-    this.copiedMessage.set('');
-    this.uiState.set('loading');
-
-    try {
-      const tx = await firstValueFrom(this.paymentService.createOrderAndPayment(payload));
-      this.transaction.set(tx);
-      this.uiState.set(this.mapStatusToUiState(tx.status));
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Pagamento iniciado',
-        detail: `Transação ${tx.id} criada (${tx.source === 'mock' ? 'Modo Mock Local' : 'Staging'}).`
-      });
-    } catch (err) {
-      const mapped = this.paymentService.normalizeGatewayError(err);
-      this.gatewayError.set(mapped);
-      this.uiState.set('error');
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Erro ao iniciar pagamento',
-        detail: mapped.message
-      });
-    } finally {
-      this.isBusy.set(false);
-    }
-  }
-
-  private mapStatusToUiState(status: string): PaymentUiState {
-    return STATUS_TO_UI_STATE[status.toLowerCase()] ?? 'pending';
   }
 }

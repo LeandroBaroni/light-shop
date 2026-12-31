@@ -1,24 +1,22 @@
 import { CurrencyPipe, NgOptimizedImage } from '@angular/common';
 import { Component, inject, model, output } from '@angular/core';
-import { Router } from '@angular/router';
+import { CartFacade } from '@facades/cart.facade';
+import { DrawerOutput } from '@interfaces/drawer-output.interface';
 import { ArrowRight } from '@primeicons/angular/arrow-right';
 import { Minus } from '@primeicons/angular/minus';
 import { Plus } from '@primeicons/angular/plus';
 import { ShoppingCart } from '@primeicons/angular/shopping-cart';
 import { Trash } from '@primeicons/angular/trash';
-import { DrawerOutput } from '@interfaces/drawer-output.interface';
-import { CartService } from '@services/cart.service';
-import { ButtonDirective } from 'primeng/button';
+import { ButtonDirective, ButtonIcon } from 'primeng/button';
 import { Drawer } from 'primeng/drawer';
 
 @Component({
   selector: 'app-cart-drawer',
-  imports: [CurrencyPipe, NgOptimizedImage, Drawer, ButtonDirective, ArrowRight, Minus, Plus, ShoppingCart, Trash],
+  imports: [CurrencyPipe, NgOptimizedImage, Drawer, ButtonDirective, ButtonIcon, ArrowRight, Minus, Plus, ShoppingCart, Trash],
   templateUrl: './cart-drawer.component.html'
 })
 export class CartDrawer {
-  protected readonly cartService = inject(CartService);
-  private readonly router = inject(Router);
+  protected readonly cartFacade = inject(CartFacade);
   private closeEmitted = false;
 
   readonly visible = model(false);
@@ -40,14 +38,14 @@ export class CartDrawer {
 
   returnToCatalog(): void {
     this.handleClose(false);
-    void this.router.navigateByUrl('/');
+    void this.cartFacade.navigateToCatalog();
   }
 
   goToCheckout(): void {
-    if (this.cartService.isEmpty()) {
+    if (this.cartFacade.isEmpty()) {
       return;
     }
     this.handleClose(true);
-    void this.router.navigateByUrl('/checkout');
+    void this.cartFacade.navigateToCheckout();
   }
 }

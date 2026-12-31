@@ -6,24 +6,10 @@ export type GatewaySource = 'staging' | 'mock';
 export type PaymentLifecycleAction = 'confirm' | 'approve' | 'decline' | 'cancel' | 'expire' | 'retry';
 
 export type PaymentUiState =
-  | 'idle'
-  | 'loading'
-  | 'pending'
-  | 'approved'
-  | 'confirmed'
-  | 'cancelled'
-  | 'declined'
-  | 'failed'
-  | 'expired'
-  | 'error';
+  'idle' | 'loading' | 'pending' | 'approved' | 'confirmed' | 'cancelled' | 'declined' | 'failed' | 'expired' | 'error';
 
 export type GatewayErrorCode =
-  | 'invalid_token'
-  | 'invalid_amount'
-  | 'rate_limit'
-  | 'sandbox_unavailable'
-  | 'request_error'
-  | 'network_or_cors';
+  'invalid_token' | 'invalid_amount' | 'rate_limit' | 'sandbox_unavailable' | 'request_error' | 'network_or_cors';
 
 export interface GatewayHealthStatus {
   available: boolean;
@@ -84,6 +70,12 @@ export interface GatewayError {
   guidance: string;
   retryable: boolean;
   suggestMock: boolean;
+}
+
+export interface GatewayConfigInput {
+  mode: GatewayMode;
+  baseUrl: string;
+  token: string;
 }
 
 export interface GatewayConfigResult {

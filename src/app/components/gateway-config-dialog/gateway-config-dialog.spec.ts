@@ -1,15 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { GatewayFacade } from '@facades/gateway.facade';
 import Aura from '@primeuix/themes/aura';
-import { DEFAULT_GATEWAY_BASE_URL, GatewaySessionService } from '@services/gateway-session.service';
+import { DEFAULT_GATEWAY_BASE_URL } from '@services/gateway-session.service';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { GatewayConfigDialog } from './gateway-config-dialog';
 
 describe('GatewayConfigDialog', () => {
   let httpMock: HttpTestingController;
-  let session: GatewaySessionService;
+  let gatewayFacade: GatewayFacade;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -24,7 +25,7 @@ describe('GatewayConfigDialog', () => {
       ]
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
-    session = TestBed.inject(GatewaySessionService);
+    gatewayFacade = TestBed.inject(GatewayFacade);
   });
 
   afterEach(() => {
@@ -42,9 +43,9 @@ describe('GatewayConfigDialog', () => {
     component.onTokenInput({ target: { value: 'stg_test_9999' } } as unknown as Event);
     component.onBaseUrlInput({ target: { value: DEFAULT_GATEWAY_BASE_URL } } as unknown as Event);
     component.saveConfig();
-    component.handleClose(false); // deve ser ignorado (idempotente)
+    component.handleClose(false);
 
-    expect(session.hasToken()).toBe(true);
+    expect(gatewayFacade.hasToken()).toBe(true);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
     expect(emitted.length).toBe(1);
@@ -58,22 +59,70 @@ describe('GatewayConfigDialog', () => {
 
     const fixture = TestBed.createComponent(GatewayConfigDialog);
     const component = fixture.componentInstance;
+    component.visible.set(true);
     component.onDialogShow();
+    fixture.detectChanges();
+    await fixture.whenStable();
 
     const healthPromise = component.verifyStagingHealth();
+    fixture.detectChanges();
     const req = httpMock.expectOne(`${DEFAULT_GATEWAY_BASE_URL}/health`);
     expect(req.request.method).toBe('GET');
     req.flush({ status: 'ok', environment: 'staging' });
     await healthPromise;
+    fixture.detectChanges();
 
-    expect(session.healthStatus()?.available).toBe(true);
+    expect(gatewayFacade.healthStatus()?.available).toBe(true);
     expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }));
 
     const failPromise = component.verifyStagingHealth();
     const failReq = httpMock.expectOne(`${DEFAULT_GATEWAY_BASE_URL}/health`);
     failReq.flush({ error: 'sandbox_unavailable' }, { status: 503, statusText: 'Service Unavailable' });
     await failPromise;
+    fixture.detectChanges();
 
     expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+  });
+
+  it('switches modes, toggles token visibility, and clears token from UI', async () => {
+    gatewayFacade.applyConfig({
+      mode: 'staging',
+      baseUrl: DEFAULT_GATEWAY_BASE_URL,
+      token: 'stg_secret_8888'
+    });
+
+    const fixture = TestBed.createComponent(GatewayConfigDialog);
+    const component = fixture.componentInstance;
+    component.visible.set(true);
+    component.onDialogShow();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.body.textContent).toContain('••••••8888');
+
+    const toggleTokenBtn = document.body.querySelector('button[aria-label="Mostrar token"]') as HTMLButtonElement;
+    toggleTokenBtn.click();
+    fixture.detectChanges();
+    const tokenInput = document.body.querySelector('#gw-token') as HTMLInputElement;
+    expect(tokenInput.type).toBe('text');
+
+    const mockRadio = document.body.querySelector('input[name="gatewayMode"][value="mock"]') as HTMLInputElement;
+    mockRadio.click();
+    mockRadio.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const stagingRadio = document.body.querySelector('input[name="gatewayMode"][value="staging"]') as HTMLInputElement;
+    stagingRadio.click();
+    stagingRadio.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const clearBtn = Array.from(document.body.querySelectorAll('button')).find(btn =>
+      btn.textContent?.includes('Limpar token')
+    ) as HTMLButtonElement;
+    clearBtn.click();
+    fixture.detectChanges();
+
+    expect(gatewayFacade.hasToken()).toBe(false);
+    expect(gatewayFacade.mode()).toBe('mock');
   });
 });

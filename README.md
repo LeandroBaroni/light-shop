@@ -27,6 +27,10 @@ src/
     app.config.ts                   # providePrimeNG (Aura + .dark), provideHttpClient, locale pt-BR
     routes/app.routes.ts            # Rotas lazy-loaded ('', 'checkout', '**' -> '')
     core/
+      facades/
+        shell.facade.ts             # Estado/ações do shell (tema, contador, overlays)
+        cart.facade.ts              # Orquestração do carrinho e navegação relacionada
+        gateway.facade.ts           # Configuração da gateway, health check e toasts
       interfaces/                   # DrawerOutput<T>, Product, CartItem, Checkout, Payment/Gateway
       services/
         cart.service.ts             # Estado do carrinho com Signals
@@ -43,10 +47,10 @@ src/
       store-header/                 # store-header.ts + store-header.component.html
       cart-drawer/                  # cart-drawer.ts + cart-drawer.component.html (p-drawer padronizado)
       gateway-config-dialog/        # gateway-config-dialog.ts + gateway-config-dialog.component.html (p-dialog padronizado)
-      payment-status-card/          # payment-status-card.ts + payment-status-card.component.html
-    pages/                          # Lógica (.page.ts) e layout (.page.html) separados
-      storefront/                   # storefront.page.ts + storefront.page.html
-      checkout/                     # checkout.page.ts + checkout.page.html
+      payment-status-card/          # payment-status-card.ts + payment-status-card.component.html (apresentacional)
+    pages/                          # Lógica (.page.ts), layout (.page.html) e facades por feature
+      storefront/                   # storefront.page.ts + storefront.page.html + facades/storefront.facade.ts
+      checkout/                     # checkout.page.ts + checkout.page.html + facades/checkout.facade.ts
 ```
 
 ## Decisões Técnicas
@@ -54,8 +58,9 @@ src/
 1. **Angular 22.3 moderno:** componentes standalone implícitos (sem `standalone: true`), `OnPush` implícito, serviços com `@Service()` e `inject()`, estado com `signal()`/`computed()`, `input()`/`output()`/`model()` e controle de fluxo nativo (`@if`, `@for`, `@switch`).
 2. **Signal Forms (`@angular/forms/signals`):** formulário totalmente model-driven, sem `null`/`undefined` no modelo, `hidden()` para o subgrupo de cartão quando `method === 'pix'`, e `submit()` assíncrono com foco guiado a partir do resumo `role="alert"`.
 3. **PrimeNG 22 + `@primeicons/angular` 8:** uso de `<button pButton>` (`ButtonDirective`), `InputText`, `Drawer` e `Dialog` combinados com ícones SVG tree-shakeable de `@primeicons/angular` (sem depender da fonte legada `primeicons`).
-4. **Path aliases do `tsconfig.json`:** imports consistentes com `@components/*`, `@interfaces/*`, `@services/*`, `@utils/*` e `@typings/*`.
-5. **Privacidade dos dados de cartão:** ao enviar `POST /payments`, apenas metadados não sensíveis (`card_last4`, `card_brand`, `items_count`, `document_type`) compõem `metadata`; o número completo do cartão e o CVV nunca são persistidos nem incluídos em `metadata`.
+4. **Path aliases do `tsconfig.json`:** imports consistentes com `@components/*`, `@facades/*`, `@interfaces/*`, `@services/*`, `@utils/*` e `@typings/*`.
+5. **Padrão Facade (desacoplamento UI ↔ Serviços):** componentes container e páginas injetam exclusivamente sua Facade correspondente (`ShellFacade`, `CartFacade` e `GatewayFacade` como singletons `@Service()` em `core/facades/`; `StorefrontFacade` e `CheckoutFacade` como `@Injectable()` com escopo de componente em `pages/*/facades/` para preservar o lazy loading de `/checkout` e reinicializar estado transitório a cada visita). Facades expõem apenas sinais somente leitura (`asReadonly()` / `computed()`) e métodos de ação explícitos; `PaymentStatusCard` permanece puramente apresentacional.
+6. **Privacidade dos dados de cartão:** ao enviar `POST /payments`, apenas metadados não sensíveis (`card_last4`, `card_brand`, `items_count`, `document_type`) compõem `metadata`; o número completo do cartão e o CVV nunca são persistidos nem incluídos em `metadata`.
 
 ## Instalação e Execução
 
@@ -70,6 +75,9 @@ npm run dev
 
 # Executar testes unitários e de integração (Vitest)
 npm test -- --watch=false
+
+# Executar testes com verificação rígida de 100% de cobertura (V8, perFile)
+npm test -- --watch=false --coverage
 
 # Gerar build de produção em dist/light-shop/
 npm run build

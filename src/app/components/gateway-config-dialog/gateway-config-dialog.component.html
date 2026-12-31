@@ -104,27 +104,26 @@
           pButton
           [outlined]="true"
           severity="secondary"
-          [iconOnly]="true"
           (click)="showToken.update(v => !v)"
           [attr.aria-label]="showToken() ? 'Ocultar token' : 'Mostrar token'"
           [attr.aria-pressed]="showToken()"
         >
           @if (showToken()) {
-            <svg data-p-icon="eye-slash" class="h-4 w-4" aria-hidden="true"></svg>
+            <svg data-p-icon="eye-slash" pButtonIcon class="h-4 w-4" aria-hidden="true"></svg>
           } @else {
-            <svg data-p-icon="eye" class="h-4 w-4" aria-hidden="true"></svg>
+            <svg data-p-icon="eye" pButtonIcon class="h-4 w-4" aria-hidden="true"></svg>
           }
         </button>
       </div>
       <div class="flex items-center justify-between gap-2 text-xs">
         <span class="ls-text-muted">
-          @if (gatewaySession.hasToken()) {
-            Token atual em memória: <strong class="font-mono">{{ gatewaySession.maskedToken() }}</strong>
+          @if (gatewayFacade.hasToken()) {
+            Token atual em memória: <strong class="font-mono">{{ gatewayFacade.maskedToken() }}</strong>
           } @else {
             Nenhum token configurado na sessão.
           }
         </span>
-        @if (draftToken().trim() || gatewaySession.hasToken()) {
+        @if (draftToken().trim() || gatewayFacade.hasToken()) {
           <button type="button" class="ls-accent-text font-semibold underline" (click)="clearToken()">
             Limpar token
           </button>
@@ -141,11 +140,11 @@
           [outlined]="true"
           severity="secondary"
           size="small"
-          [disabled]="checkingHealth()"
+          [disabled]="gatewayFacade.checkingHealth()"
           (click)="verifyStagingHealth()"
           class="inline-flex items-center gap-1.5"
         >
-          @if (checkingHealth()) {
+          @if (gatewayFacade.checkingHealth()) {
             <svg data-p-icon="spinner" class="h-3.5 w-3.5 animate-spin" aria-hidden="true"></svg>
           } @else {
             <svg data-p-icon="refresh" class="h-3.5 w-3.5" aria-hidden="true"></svg>
@@ -155,7 +154,7 @@
       </div>
 
       <div aria-live="polite" class="text-xs">
-        @if (gatewaySession.healthStatus(); as health) {
+        @if (gatewayFacade.healthStatus(); as health) {
           <div
             class="flex items-start gap-2 rounded-lg border p-2"
             [class.border-emerald-700/30]="health.available"

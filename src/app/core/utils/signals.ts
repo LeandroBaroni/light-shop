@@ -72,7 +72,7 @@ export function resourceWithPreviousValue<T>(input: Resource<T>): Resource<T> {
         return { status: 'loading', value: prev.value };
       }
       return snap;
-    },
+    }
   });
   return resourceFromSnapshots(derived);
 }

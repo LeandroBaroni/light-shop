@@ -66,7 +66,25 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runnerConfig": "vitest.config.ts",
+            "coverageReporters": ["text", "text-summary", "html", "lcov"],
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": [
+              "src/main.ts",
+              "**/*.spec.ts",
+              "**/*.interface.ts",
+              "src/app/core/typings/**"
+            ],
+            "coverageThresholds": {
+              "statements": 100,
+              "branches": 100,
+              "functions": 100,
+              "lines": 100,
+              "perFile": true
+            }
+          }
         }
       }
     }

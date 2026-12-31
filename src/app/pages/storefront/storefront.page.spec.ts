@@ -15,6 +15,7 @@ describe('StorefrontPage', () => {
       imports: [StorefrontPage],
       providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'pt-BR' }]
     }).compileComponents();
+    TestBed.inject(CartService).clear();
   });
 
   it('renders full catalog with BRL prices and accessible images', async () => {
@@ -44,20 +45,39 @@ describe('StorefrontPage', () => {
     expect(el.querySelectorAll('article').length).toBe(expected);
   });
 
-  it('adds product to cart and announces via polite live region', async () => {
+  it('adds, increments, decrements, and removes products while updating live announcements and checkout CTAs', async () => {
     const cart = TestBed.inject(CartService);
+    const product = LIGHTSHOP_CATALOG[0];
     const fixture = TestBed.createComponent(StorefrontPage);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
     const addBtn = Array.from(el.querySelectorAll('button')).find(btn =>
       btn.textContent?.includes('Adicionar ao carrinho')
-    );
-    addBtn?.click();
+    ) as HTMLButtonElement;
+    addBtn.click();
     fixture.detectChanges();
 
     expect(cart.totalItems()).toBe(1);
+    expect(el.textContent).toContain('Finalizar pedido (1)');
+    expect(el.querySelector('aside[aria-label="Resumo rápido do pedido"]')).toBeTruthy();
     const liveRegion = el.querySelector('[aria-live="polite"]');
     expect(liveRegion?.textContent).toContain('adicionado ao carrinho');
+
+    const incBtn = el.querySelector(`button[aria-label="Aumentar quantidade de ${product.name}"]`) as HTMLButtonElement;
+    incBtn.click();
+    fixture.detectChanges();
+    expect(cart.getQuantity(product.id)).toBe(2);
+
+    const decBtn = el.querySelector(`button[aria-label="Diminuir quantidade de ${product.name}"]`) as HTMLButtonElement;
+    decBtn.click();
+    fixture.detectChanges();
+    expect(cart.getQuantity(product.id)).toBe(1);
+    expect(liveRegion?.textContent).toContain('atualizada para 1');
+
+    decBtn.click();
+    fixture.detectChanges();
+    expect(cart.isEmpty()).toBe(true);
+    expect(liveRegion?.textContent).toContain('removido do carrinho');
   });
 });
