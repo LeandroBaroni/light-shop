@@ -28,7 +28,7 @@
       <ul class="flex flex-1 flex-col gap-3 overflow-y-auto pr-1" aria-label="Itens no carrinho">
         @for (item of cartFacade.items(); track item.product.id; let idx = $index) {
           <li class="ls-surface flex gap-3 rounded-xl p-3">
-            <div class="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[var(--surface-muted)]">
+            <div class="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-(--surface-muted)">
               @if (visible()) {
                 @if (idx === 0) {
                   <img [ngSrc]="item.product.image" [alt]="item.product.imageAlt" fill class="object-cover" priority />
@@ -59,7 +59,7 @@
               </div>
 
               <div class="flex items-center justify-between">
-                <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] p-0.5">
+                <div class="inline-flex items-center gap-1 rounded-lg border border-(--border-subtle) p-0.5">
                   <button
                     type="button"
                     pButton
@@ -99,7 +99,7 @@
         }
       </ul>
 
-      <div class="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+      <div class="space-y-3 border-t border-(--border-subtle) pt-4">
         <div class="flex items-center justify-between text-sm">
           <span class="ls-text-muted">Subtotal ({{ cartFacade.totalItems() }} item(ns))</span>
           <span class="font-medium tabular-nums">

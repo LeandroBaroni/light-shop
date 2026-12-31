@@ -67,3 +67,8 @@ O sistema SHALL permitir navegar da vitrine ou do drawer do carrinho para a rota
 #### Scenario: Acessar rota inexistente
 - **WHEN** a pessoa usuária acessa um caminho desconhecido da aplicação
 - **THEN** o sistema redireciona para a vitrine `/`
+
+#### Scenario: Navegar entre Catálogo e Checkout em viewports mobile
+- **WHEN** a pessoa usuária acessa a aplicação em uma viewport mobile (`< 640px`)
+- **THEN** a navegação principal no cabeçalho (`Catálogo` para `/` e `Checkout` para `/checkout`) permanece visível e acessível sem exigir abertura de menu oculto
+- **AND** em viewports desktop (`>= 640px`) os links permanecem alinhados na barra superior principal
