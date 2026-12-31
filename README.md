@@ -1,29 +1,200 @@
-# LightShop — Loja Virtual & Checkout Staging (Juntos Se Faz)
+# LightShop — Loja Virtual Demonstrativa com Checkout de Testes
 
-Aplicação front-end exclusivamente client-side desenvolvida em **Angular 22.3**, **PrimeNG 21.1.10** (preset **Aura**), **@primeicons/angular 8**, **Tailwind CSS 4** e **Vitest 5**. A LightShop apresenta uma vitrine de **eletrônicos e periféricos de computador** (20 produtos) com carrinho reativo e fluxo completo de checkout integrado ao ambiente **Staging** da gateway **Juntos Se Faz** (`https://www.juntosefaz.com.br/gateway`), sem back-end próprio e sem credenciais embutidas no repositório.
+A **LightShop** é uma loja virtual de demonstração de **eletrônicos e periféricos de computador** (20 produtos) que funciona **inteiramente no navegador**, sem servidor próprio e sem cobranças reais.
 
-## Funcionalidades
+Ela foi criada para o desafio técnico de **Desenvolvedor Front-end Júnior** e permite navegar pelo catálogo, montar um carrinho de compras e experimentar um processo completo de pagamento integrado ao ambiente de testes (**Staging**) da plataforma **Juntos Se Faz** (`https://www.juntosefaz.com.br/gateway`).
 
-- **Vitrine responsiva (`/`):** catálogo LightShop com **20 produtos** (periféricos, áudio & vídeo e conectividade) usando imagens estáticas `.jpg` via `NgOptimizedImage`, filtro acessível por categoria (`Todos`, `Periféricos`, `Áudio & Vídeo`, `Conectividade`), preços em BRL (`pt-BR`) e controle de quantidade.
-- **Navegação acessível em desktop e mobile:** links principais (`Catálogo` e `Checkout`) visíveis no cabeçalho tanto em desktop (`>= 640px`) quanto em mobile (`< 640px`), sem menu oculto.
-- **Carrinho reativo e drawer padronizado:** resumo rápido em `p-drawer` (PrimeNG 21.1.10) seguindo o contrato `closeEvent = output<DrawerOutput<T>>()` e `handleClose()`.
-- **Tema claro padrão e alternância para escuro:** a aplicação inicializa sempre em **light mode** (`class="light" data-theme="light"`), mantendo alternância manual para dark mode sincronizada entre Tailwind CSS 4 (`@custom-variant dark` + tokens `--color-primary`, `--color-secondary`, `--color-tertiary`) e PrimeNG Aura (`darkModeSelector: '.dark'`).
-- **Checkout lazy-loaded (`/checkout`) com Signal Forms:** validação de nome, e-mail, CPF/CNPJ fictício formatado (com dígitos verificadores), referência editável do pedido, método de pagamento (`'pix' | 'credit_card'`), campos condicionais de cartão de crédito com máscara, validação pelo algoritmo de **Luhn**, validade futura (`MM/AA`) e CVV.
-- **Notificações Toast PrimeNG:** `<p-toast position="top-right" />` + `MessageService` exibindo feedback `'success'` e `'error'` em todas as requisições da gateway (`GET /health`, criação de pedido/pagamento e ações de ciclo de vida).
-- **Integração client-side com a gateway Juntos Se Faz (Staging):** `GET /health`, `POST /orders`, `POST /payments` e todas as ações de ciclo de vida (`/confirm`, `/approve`, `/decline`, `/cancel`, `/expire`, `/retry`).
-- **Pix simulado:** exibição de `pix_code` (`SIMULATED_PIX_NOT_PAYABLE_...`), aviso explícito de código não pagável e botão de cópia com fallback e anúncio acessível (`aria-live="polite"`).
-- **Todos os estados visuais do pagamento:** `idle`, `loading` (`aria-busy="true"` e proteção contra duplo envio), `pending`, `approved` / `confirmed`, `cancelled` e `declined` / `failed` / `expired` / erro mapeado.
-- **Alertas explícitos de sessão Staging:** aviso acessível no diálogo de configuração e indicador no cabeçalho sempre que o modo **Staging Juntos Se Faz** estiver selecionado/ativo sem Bearer token informado em memória.
-- **Acessibilidade WCAG AA:** landmarks semânticos (`header`, `main`, `footer`), skip link, labels associados, `aria-invalid`, `aria-describedby`, resumo de erros com `role="alert"`, regiões `aria-live` e contraste adequado nos temas claro e escuro.
+> **Importante:** esta é uma aplicação demonstrativa. **Nunca utilize dados reais de cartão, CPF ou pagamentos.** Nenhum valor real é cobrado e o código Pix gerado é apenas para simulação (não pagável em bancos reais).
 
-## Arquitetura de Pastas
+## Sumário
+
+1. [Pequeno glossário (termos simples)](#pequeno-glossário-termos-simples)
+2. [O que você pode fazer na loja](#o-que-você-pode-fazer-na-loja)
+3. [Passo a passo para testar uma compra](#passo-a-passo-para-testar-uma-compra)
+4. [Segurança e como conectar ao ambiente de testes](#segurança-e-como-conectar-ao-ambiente-de-testes)
+5. [Como abrir o projeto no seu computador](#como-abrir-o-projeto-no-seu-computador)
+6. [Checklist de entrega do desafio (Seção 10)](#checklist-de-entrega-do-desafio-seção-10)
+7. [Uso de Inteligência Artificial](#uso-de-inteligência-artificial)
+8. [Referência técnica (para desenvolvedores e avaliadores)](#referência-técnica-para-desenvolvedores-e-avaliadores)
+
+---
+
+## Pequeno glossário (termos simples)
+
+Caso você não seja da área de programação, estes são os poucos termos usados neste guia:
+
+| Termo | O que significa na prática |
+| --- | --- |
+| **Gateway de pagamento** | É o serviço que processa pagamentos (como Pix e cartão). Neste projeto usamos a **Juntos Se Faz**. |
+| **Ambiente de Testes (Staging)** | Uma versão de ensaio da gateway feita para testes, onde nenhuma cobrança real acontece. |
+| **Modo Mock Local** | Um modo de simulação que roda direto no seu navegador, sem precisar de chave de acesso ou internet para testar os estados da tela. Ele **nunca** finge ser uma aprovação real da gateway. |
+| **Token de acesso (Bearer)** | Uma chave temporária fornecida pela gateway para autorizar testes no ambiente Staging. Aqui ela fica guardada apenas na memória da aba aberta. |
+| **CORS** | Uma regra de segurança dos navegadores que pode impedir um site local (`localhost`) de conversar diretamente com outro endereço na internet. Quando isso acontece, a loja explica o motivo e oferece o **Modo Mock Local**. |
+| **Front-end (sem back-end)** | Toda a loja roda apenas na parte visual (o navegador). Não existe servidor próprio nem banco de dados por trás dela. |
+
+---
+
+## O que você pode fazer na loja
+
+- **Explorar 20 produtos em uma vitrine responsiva:** teclados, mouses, headsets, webcams, hubs, SSDs e mais, divididos entre **Todos**, **Periféricos**, **Áudio & Vídeo** e **Conectividade**, com fotos reais em `.jpg` e preços em reais (`R$`).
+- **Navegar facilmente no celular e no computador:** os atalhos **Catálogo** e **Checkout** ficam sempre visíveis no topo da página, inclusive em telas pequenas (`< 640px`), sem menus escondidos.
+- **Usar o carrinho lateral:** clique em **Carrinho** no canto superior direito para revisar os itens, aumentar ou diminuir quantidades, remover produtos e acompanhar o valor total.
+- **Alternar entre tema claro e escuro:** a loja sempre abre no **tema claro** por padrão, com um botão no cabeçalho para mudar para o tema escuro quando preferir.
+- **Preencher o checkout com um clique:** na página de pagamento há o botão **"Preencher dados fictícios"**, que completa o formulário com um exemplo válido para agilizar os testes.
+- **Escolher entre Pix simulado ou Cartão de crédito fictício:**
+  - **Pix:** oculta os campos de cartão, gera um código claramente identificado como não pagável e oferece botão de **Copiar código Pix**.
+  - **Cartão de crédito:** exibe campos com formatação automática e validações claras (número de cartão válido pelo algoritmo de Luhn, validade futura `MM/AA` e código de segurança `CVV`).
+- **Acompanhar todos os resultados possíveis de um pagamento:**
+  - Carregando (bloqueia cliques repetidos para evitar envio duplicado)
+  - Pagamento iniciado / pendente
+  - Confirmado ou aprovado
+  - Cancelado
+  - Recusado, expirado, falha ou erro de comunicação
+  - Avisos rápidos (**toasts**) no canto superior direito confirmam cada ação realizada.
+- **Acessibilidade pensada para todos (WCAG AA):** navegação por teclado, atalho para pular direto ao conteúdo, bom contraste entre cores (claro e escuro), mensagens de erro claras e anúncios para leitores de tela.
+
+---
+
+## Passo a passo para testar uma compra
+
+Você pode testar toda a experiência **sem configurar nenhuma chave**, usando o **Modo Mock Local** (ativo por padrão):
+
+1. **Escolha os produtos na vitrine (`/`):** navegue pelos **20 produtos**, filtre por categoria se desejar e clique em **Adicionar ao carrinho**.
+2. **Revise o pedido no carrinho:** clique no botão **Carrinho** no cabeçalho (ou vá direto em **Checkout** no menu superior), ajuste quantidades e clique em **Ir para o checkout**.
+3. **Preencha seus dados fictícios (`/checkout`):** digite nome, e-mail e CPF/CNPJ fictício (ou clique em **Preencher dados fictícios**). A referência do pedido (ex.: `LS-20261230-1234`) já vem preenchida e pode ser editada.
+4. **Escolha a forma de pagamento:**
+   - **Pix:** gera um código simulado (`SIMULATED_PIX_NOT_PAYABLE_...`) sem valor financeiro real.
+   - **Cartão de crédito:** permite testar campos com máscara e validação (use sempre um cartão fictício, como `4111 1111 1111 1111`).
+5. **Finalize o pedido:** clique em **Finalizar pedido**. A tela entra em carregamento e, em seguida, cria o pedido e o pagamento (em Staging: `POST /orders` — com fallback automático para `POST /payments` se `/orders` responder `404` — e `POST /payments`).
+6. **Veja o pagamento pendente:** o cartão de status mostra os detalhes da transação (`id`, `status`, `environment`, `simulated` e origem). Se for Pix, exibe o código simulado com aviso explícito de que **não é pagável** e botão para copiar.
+7. **Teste todos os cenários finais:** use os botões de ciclo de vida diretamente no comprovante:
+   - **Confirmar** (`/confirm`) → marca o pagamento como confirmado
+   - **Aprovar** (`/approve`) → marca como aprovado
+   - **Recusar** (`/decline`) → simula uma recusa
+   - **Cancelar** (`/cancel`) → cancela a transação
+   - **Expirar** (`/expire`) → simula um prazo vencido
+   - **Tentar novamente** (`/retry`, disponível em recusado/falha/expirado) → volta o pagamento para pendente
+8. **Comece um novo pedido:** ao concluir, clique em **Novo pedido** para limpar o carrinho e voltar à vitrine.
+
+### Diferença entre os dois modos de funcionamento
+
+| Modo | Precisa de chave? | O que acontece na prática |
+| --- | --- | --- |
+| **Modo Mock Local** *(padrão)* | Não | Tudo funciona na hora dentro do navegador. Gera códigos Pix começando com `SIMULATED_PIX_NOT_PAYABLE_MOCK_` e avisa em todas as telas que se trata de uma simulação local (sem aprovação real da gateway). |
+| **Staging Juntos Se Faz** | Sim *(opcional)* | Envia as requisições reais de teste para `https://www.juntosefaz.com.br/gateway/api/v1` usando a chave informada apenas na memória da aba. |
+
+---
+
+## Segurança e como conectar ao ambiente de testes
+
+A LightShop foi construída pensando na proteção dos seus dados e sem guardar segredos:
+
+- **Nenhuma senha ou chave fica salva no código ou no navegador:** não existem tokens privados, senhas ou chaves secretas neste repositório. O token informado na tela **não** é gravado em `localStorage`, `sessionStorage`, cookies, endereço do site ou logs — ao recarregar ou fechar a aba, ele é apagado automaticamente.
+- **Privacidade do cartão:** o número completo do cartão e o código `CVV` nunca são guardados nem enviados no campo `metadata`. Apenas dados não sensíveis (como os últimos 4 dígitos e a bandeira fictícia) são enviados para exibição e referência.
+- **Aviso claro se faltar token:** ao selecionar **Staging Juntos Se Faz** sem informar token, a janela mostra um alerta explicando que requisições podem retornar erro `401 invalid_token`. Se você aplicar esse modo mesmo sem token, o topo da loja também mostra **Staging (sem token)** (**Staging!** no celular).
+- **Possíveis bloqueios do navegador (CORS):** em produção real, chaves privadas devem sempre ficar em um servidor próprio (back-end/BFF), nunca no navegador. Em testes locais (`http://localhost:4304`), o navegador pode bloquear chamadas diretas para a gateway. Se isso acontecer (ou em erros `401` / `503`), a loja explica o problema e oferece um botão para alternar para o **Modo Mock Local**.
+
+### Passo a passo para informar um token de Staging
+
+1. Clique no selo do topo da tela (**Modo Mock Local**, **Staging Juntos Se Faz** ou **Staging (sem token)**).
+2. Selecione a opção **Staging Juntos Se Faz**.
+3. Cole seu token de testes no campo mascarado (**Token Bearer de staging**).
+4. *(Opcional)* Clique em **Verificar status do Staging** para testar a conexão (`GET /health`). Esse teste usa exatamente o que estiver digitado no campo no momento (mesmo vazio, sem enviar `Authorization`) e restaura os dados anteriores da sessão ao terminar.
+5. Clique em **Aplicar configuração** para ativar.
+6. Quando quiser apagar a chave imediatamente, abra a mesma janela e clique em **Limpar token**.
+
+---
+
+## Como abrir o projeto no seu computador
+
+### O que você precisa instalar antes
+
+- **Node.js** versão **20 ou superior** (recomendamos a versão 22 LTS), que pode ser baixado gratuitamente em <https://nodejs.org/>. Ele já traz junto o comando `npm` usado abaixo.
+
+### Passos no terminal
+
+Abra a pasta do projeto no terminal e execute um comando por vez:
+
+1. **Baixar as peças necessárias do projeto** (só precisa fazer na primeira vez):
+   ```bash
+   npm install
+   ```
+
+2. **Abrir a loja no navegador** (depois acesse <http://localhost:4304>):
+   ```bash
+   npm run dev
+   ```
+
+3. **Rodar todos os testes automatizados** (confere se regras, telas e integrações estão funcionando):
+   ```bash
+   npm test -- --watch=false
+   ```
+
+4. **Rodar os testes exigindo 100% de cobertura por arquivo** (garante que cada arquivo e caminho do código foi testado):
+   ```bash
+   npm test -- --watch=false --coverage
+   ```
+
+5. **Gerar a versão final otimizada para publicação** (cria a pasta `dist/light-shop/`):
+   ```bash
+   npm run build
+   ```
+
+---
+
+## Checklist de entrega do desafio (Seção 10)
+
+| Item | Status / Observação |
+| --- | --- |
+| Código-fonte e build de produção | Disponível neste repositório (`npm run build` gera `dist/light-shop/`) |
+| Arquivo `.env.example` | Disponível na raiz com apenas parâmetros públicos (`PUBLIC_GATEWAY_BASE_URL`, `PUBLIC_GATEWAY_DEFAULT_MODE`), sem segredos |
+| README com instalação, execução e testes | Documentado acima (`npm install`, `npm run dev`, `npm test -- --watch=false --coverage`, `npm run build`) |
+| Passo a passo do fluxo de pagamentos | Documentado na seção [Passo a passo para testar uma compra](#passo-a-passo-para-testar-uma-compra) |
+| Segurança client-side e ausência de credenciais | Token mantido apenas em memória (`GatewaySessionService`), sem persistência nem segredos versionados |
+| Testes automatizados e cobertura | Vitest com `@vitest/coverage-v8` e meta rígida de **100%** (`perFile: true`) |
+| Uso de Inteligência Artificial | Documentado na seção abaixo |
+| Banco de dados (schema, migrations, seed) | **Não aplicável (aplicação 100% front-end sem back-end próprio)** |
+| Swagger UI próprio | **Não aplicável (aplicação 100% front-end sem back-end próprio)** — documentação oficial da gateway externa em <https://www.juntosefaz.com.br/gateway> |
+| URL de API hospedada própria | **Não aplicável (aplicação 100% front-end sem back-end próprio)** — gateway externa de Staging consumida em <https://www.juntosefaz.com.br/gateway> (`https://www.juntosefaz.com.br/gateway/api/v1`) |
+
+---
+
+## Uso de Inteligência Artificial
+
+Em conformidade com as regras do processo seletivo, registramos com transparência como a IA foi utilizada como apoio durante o desenvolvimento:
+
+- **Ferramentas utilizadas:** assistente de engenharia de software com IA (fluxo OpenSpec integrado ao repositório) operando com modelos da família Gemini no ambiente Antigravity.
+- **Etapas e funcionalidades auxiliadas:**
+  - Planejamento estruturado de requisitos, especificações e tarefas.
+  - Apoio na criação dos contratos TypeScript (`core/interfaces/`), formatadores e validadores (`CPF/CNPJ`, `Luhn`, validade `MM/AA`, `CVV`) e organização dos 20 produtos do catálogo em `src/app/core/utils/catalog.ts` com imagens `.jpg` em `public/images/products/`.
+  - Apoio na implementação dos serviços, camada Facade, componentes PrimeNG `21.1.10`, páginas com Angular 22 Signal Forms, suíte inicial de testes com Vitest e revisão desta documentação para linguagem acessível.
+- **Como o código foi revisado, validado e testado:**
+  - Conferência direta das APIs reais instaladas em `node_modules` (`@angular/forms/signals`, `primeng@21.1.10`, `@primeicons/angular@8.1.0`).
+  - Execução de `npx tsc --noEmit -p tsconfig.app.json`, `npx tsc --noEmit -p tsconfig.spec.json` e `npm run build` (confirmando o carregamento sob demanda da rota `/checkout`).
+  - Execução da suíte Vitest (`npm test -- --watch=false --coverage`) cobrindo validadores, Facades, serviços, requisições HTTP simuladas, erros (`401`, `422`, `429`, `503`, `400`, `413`, `500`, `0`), fluxo completo do checkout e acessibilidade com **100% de cobertura por arquivo**.
+  - Correção de incompatibilidade apontada pelo compilador Angular 22 (`NG8022`: uso de `[class.p-invalid]` em vez de `[invalid]` com `[formField]`).
+  - Limpeza de arquivos e métodos não utilizados e revisão estática de segurança confirmando ausência de tokens fixos ou gravação em Web Storage/cookies.
+
+---
+
+## Referência técnica (para desenvolvedores e avaliadores)
+
+### Tecnologias utilizadas
+
+- **Angular 22.3** (componentes standalone implícitos, `OnPush`, Signals, Signal Forms e `@Service()`)
+- **PrimeNG 21.1.10** (preset **Aura** com `darkModeSelector: '.dark'`)
+- **@primeicons/angular 8** (ícones SVG tree-shakeable)
+- **Tailwind CSS 4** (tokens semânticos e `@custom-variant dark`)
+- **Vitest 5** + **@vitest/coverage-v8** (testes unitários e de integração com threshold de 100% por arquivo)
+
+### Arquitetura de pastas
 
 ```text
 .env.example                        # Parâmetros públicos de referência (sem segredos)
 public/
   images/products/                  # 20 fotos estáticas dos produtos (.jpg, sem base64)
 src/
-  index.html                        # lang="pt-BR" e metadados LightShop
+  index.html                        # lang="pt-BR", class="light" e metadados LightShop
   styles.css                        # Tokens Tailwind CSS 4, tema claro/escuro e foco acessível
   app/
     app.ts                          # Shell raiz (header, router-outlet, footer, overlays e toast)
@@ -32,11 +203,11 @@ src/
     core/
       facades/
         shell.facade.ts             # Estado/ações do shell (tema, contador, overlays, alerta Staging sem token)
-        cart.facade.ts              # Orquestração do carrinho e navegação relacionada
+        cart.facade.ts              # Orquestração do carrinho e navegação para o checkout
         gateway.facade.ts           # Configuração da gateway, health check e toasts
       interfaces/                   # DrawerOutput<T>, Product, CartItem, Checkout, Payment/Gateway
       services/
-        cart.service.ts             # Estado do carrinho com Signals
+        cart.service.ts             # Estado reativo do carrinho com Signals
         theme.service.ts            # Alternância claro/escuro sincronizada
         gateway-session.service.ts  # Token em memória, base URL pública e status de health
         payment.service.ts          # REST v1 Staging, normalizador de erros e motor Mock transparente
@@ -45,122 +216,37 @@ src/
         catalog.ts                  # Catálogo estático da LightShop (20 produtos)
         formatters.ts               # Máscaras puras (CPF/CNPJ, cartão, MM/AA) e gerador de referência
         validators.ts               # CPF/CNPJ, Luhn, validade MM/AA, CVV e amount finito positivo
-        signals.ts                  # Helper resourceWithPreviousValue<T>
     components/                     # Lógica (.ts) e layout (.component.html) separados
-      store-header/                 # store-header.ts + store-header.component.html (nav mobile + badge de modo)
-      cart-drawer/                  # cart-drawer.ts + cart-drawer.component.html (p-drawer padronizado)
-      gateway-config-dialog/        # gateway-config-dialog.ts + gateway-config-dialog.component.html (p-dialog padronizado)
-      payment-status-card/          # payment-status-card.ts + payment-status-card.component.html (apresentacional)
+      store-header/                 # Navegação mobile/desktop + selo de modo e alerta sem token
+      cart-drawer/                  # p-drawer padronizado (closeEvent / handleClose)
+      gateway-config-dialog/        # p-dialog padronizado (closeEvent / handleClose)
+      payment-status-card/          # Componente puramente apresentacional de status/comprovante
     pages/                          # Lógica (.page.ts), layout (.page.html) e facades por feature
-      storefront/                   # storefront.page.ts + storefront.page.html + facades/storefront.facade.ts
-      checkout/                     # checkout.page.ts + checkout.page.html + facades/checkout.facade.ts
+      storefront/                   # storefront.page.ts + .html + facades/storefront.facade.ts
+      checkout/                     # checkout.page.ts + .html + facades/checkout.facade.ts
 ```
 
-## Decisões Técnicas
+### Decisões técnicas
 
-1. **Angular 22.3 moderno:** componentes standalone implícitos (sem `standalone: true`), `OnPush` implícito, serviços com `@Service()` e `inject()`, estado com `signal()`/`computed()`, `input()`/`output()`/`model()` e controle de fluxo nativo (`@if`, `@for`, `@switch`).
-2. **Signal Forms (`@angular/forms/signals`):** formulário totalmente model-driven, sem `null`/`undefined` no modelo, `hidden()` para o subgrupo de cartão quando `method === 'pix'`, e `submit()` assíncrono com foco guiado a partir do resumo `role="alert"`.
-3. **PrimeNG 21.1.10 + `@primeicons/angular` 8:** uso de `<button pButton>` (`ButtonDirective`), `InputText`, `Drawer` e `Dialog` combinados com ícones SVG tree-shakeable de `@primeicons/angular` (sem depender da fonte legada `primeicons`).
-4. **Path aliases do `tsconfig.json`:** imports consistentes com `@components/*`, `@facades/*`, `@interfaces/*`, `@services/*`, `@utils/*` e `@typings/*`.
-5. **Padrão Facade (desacoplamento UI ↔ Serviços):** componentes container e páginas injetam exclusivamente sua Facade correspondente (`ShellFacade`, `CartFacade` e `GatewayFacade` como singletons `@Service()` em `core/facades/`; `StorefrontFacade` e `CheckoutFacade` como `@Injectable()` com escopo de componente em `pages/*/facades/` para preservar o lazy loading de `/checkout` e reinicializar estado transitório a cada visita). Facades expõem apenas sinais somente leitura (`asReadonly()` / `computed()`) e métodos de ação explícitos; `PaymentStatusCard` permanece puramente apresentacional.
-6. **Privacidade dos dados de cartão:** ao enviar `POST /payments`, apenas metadados não sensíveis (`card_last4`, `card_brand`, `items_count`, `document_type`) compõem `metadata`; o número completo do cartão e o CVV nunca são persistidos nem incluídos em `metadata`.
+1. **Padrão Facade (desacoplamento UI ↔ serviços):** os componentes container e páginas injetam exclusivamente sua Facade. `ShellFacade`, `CartFacade` e `GatewayFacade` vivem como singletons (`@Service()`) em `core/facades/`; `StorefrontFacade` e `CheckoutFacade` usam `@Injectable()` com escopo de componente em `pages/*/facades/`, preservando o lazy loading de `/checkout` e reinicializando estados transitórios a cada visita. `PaymentStatusCard` permanece puramente apresentacional (`input()` / `output()`).
+2. **Signal Forms (`@angular/forms/signals`):** formulário model-driven sem `null`/`undefined` no modelo, `hidden()` para ocultar campos de cartão quando `method === 'pix'` e `submit()` assíncrono com resumo acessível `role="alert"`.
+3. **Path aliases (`tsconfig.json`):** `@components/*`, `@facades/*`, `@interfaces/*`, `@services/*`, `@utils/*` e `@typings/*`.
+4. **Higienização de metadados:** `PaymentService` remove quaisquer chaves sensíveis antes de enviar `POST /orders` e `POST /payments` (`card_number`, `cardNumber`, `pan`, `cvv`, `security_code`, `token`).
 
-## Fluxo Completo de Pagamentos (Passo a Passo)
+### Integração REST v1 (Juntos Se Faz Staging)
 
-1. **Vitrine (`/`):** navegue pelos **20 produtos** da LightShop (imagens `.jpg` em `public/images/products/`), filtre por categoria (`Todos`, `Periféricos`, `Áudio & Vídeo`, `Conectividade`) e adicione itens ao carrinho.
-2. **Carrinho (`CartDrawer` / `CartFacade`):** abra o carrinho pelo cabeçalho (ou navegue diretamente em `Checkout` no menu principal, visível também em mobile `< 640px`), ajuste quantidades, remova itens e clique em **Ir para o checkout**.
-3. **Checkout (`/checkout`, lazy-loaded):** preencha os dados do cliente (nome, e-mail, CPF/CNPJ fictício validado e referência editável do pedido) e escolha o método de pagamento:
-   - **Pix:** oculta os campos de cartão automaticamente.
-   - **Cartão de crédito:** exibe campos condicionais com máscara e validação de **Luhn**, validade futura (`MM/AA`) e CVV.
-4. **Criação de pedido e pagamento (`PaymentService.createOrderAndPayment`):** ao submeter um formulário válido (com proteção contra duplo envio e `aria-busy="true"`), o sistema envia:
-   - `POST /orders` com `amount`, `currency: "BRL"`, `reference`, `description`, `customer` e `metadata` sanitizados. (Caso `/orders` responda `404`, realiza fallback direto para `POST /payments`.)
-   - `POST /payments` com `Authorization: Bearer <token>` (quando informado em memória) e apenas metadados não sensíveis (nunca PAN completo nem CVV).
-5. **Estado `pending` e Pix simulado:** o cartão de status exibe o resultado retornado (`id`, `status`, `environment`, `simulated`). Para Pix, mostra o `pix_code` (`SIMULATED_PIX_NOT_PAYABLE_...`), alerta explícito de código não pagável e botão de cópia com anúncio acessível (`aria-live="polite"`).
-6. **Ações de ciclo de vida do pagamento:** a partir da transação ativa é possível testar todas as transições suportadas pela gateway:
-   - `POST /payments/:id/confirm` → estado `confirmed`
-   - `POST /payments/:id/approve` → estado `approved`
-   - `POST /payments/:id/decline` → estado `declined`
-   - `POST /payments/:id/cancel` → estado `cancelled`
-   - `POST /payments/:id/expire` → estado `expired`
-   - `POST /payments/:id/retry` (em `declined`, `failed` ou `expired`) → retorna para `pending`
-   - Todas as chamadas disparam toast PrimeNG (`severity: 'success'` ou `'error'`).
-7. **Fallback em Modo Mock Local:** quando nenhum token é configurado ou após erros `401`, `503` ou falha de rede/CORS (`status 0`), a pessoa usuária pode operar em **Modo Mock Local**, claramente sinalizado no cabeçalho e no comprovante, gerando `pix_code` prefixado com `SIMULATED_PIX_NOT_PAYABLE_MOCK_` e permitindo percorrer todas as transições localmente sem simular aprovação real da gateway.
+URL base padrão: `https://www.juntosefaz.com.br/gateway/api/v1`
 
-## Instalação e Execução
+- **Health check:** `GET /health`
+- **Criação:** `POST /orders` (com fallback automático para `POST /payments` em `404`) → `POST /payments`
+- **Ciclo de vida:** `POST /payments/:id/confirm`, `/approve`, `/decline`, `/cancel`, `/expire` e `/retry`
+- **Erros mapeados em `PaymentService.normalizeGatewayError`:** `401 invalid_token`, `422 invalid_amount`, `429 rate_limit`, `503 sandbox_unavailable`, `400/413/500 request_error` e falha de rede/CORS (`status 0` → `network_or_cors`).
 
-Pré-requisitos: Node.js 20+ (ou 22+) e npm.
+### Variáveis de ambiente (`.env.example`)
 
-```bash
-# Instalar dependências
-npm install
+O arquivo [`.env.example`](./.env.example) contém apenas parâmetros **públicos** de referência para o navegador (espelhando os padrões de `GatewaySessionService`):
 
-# Iniciar servidor de desenvolvimento (http://localhost:4304)
-npm run dev
-
-# Executar testes unitários e de integração (Vitest)
-npm test -- --watch=false
-
-# Executar testes com verificação rígida de 100% de cobertura (V8, perFile)
-npm test -- --watch=false --coverage
-
-# Gerar build de produção em dist/light-shop/
-npm run build
-```
-
-## Variáveis de Ambiente (`.env.example`)
-
-O arquivo [`.env.example`](./.env.example) na raiz do repositório lista exclusivamente **parâmetros públicos de referência para navegador**, espelhando os valores padrão definidos em `GatewaySessionService`:
-
-- `PUBLIC_GATEWAY_BASE_URL=https://www.juntosefaz.com.br/gateway/api/v1` — URL base pública da API REST v1 de Staging da gateway Juntos Se Faz.
+- `PUBLIC_GATEWAY_BASE_URL=https://www.juntosefaz.com.br/gateway/api/v1` — endereço público da API REST v1 de Staging.
 - `PUBLIC_GATEWAY_DEFAULT_MODE=mock` — modo inicial padrão (`"mock"` ou `"staging"`).
 
-Por se tratar de uma SPA 100% front-end (sem back-end/BFF próprio), **nenhum segredo, Bearer token privado, API key ou _client secret_ deve ser colocado em arquivos `.env*`**, pois qualquer valor embutido no cliente fica exposto ao navegador. O token de Staging é informado apenas em tempo de execução pela interface e permanece exclusivamente em memória.
-
-## Configuração Segura do Token de Staging
-
-1. Acesse a aplicação no navegador.
-2. Clique no indicador de modo no cabeçalho (**Modo Mock Local** / **Staging Juntos Se Faz** / **Staging (sem token)**) para abrir o diálogo de configuração.
-3. Selecione o modo **Staging Juntos Se Faz**, informe seu token Bearer de staging no campo mascarado e clique em **Aplicar configuração**.
-   - Caso **Staging Juntos Se Faz** seja selecionado com o campo vazio, o diálogo exibe um aviso acessível (`role="status"`) alertando que requisições autenticadas podem retornar `401 invalid_token`. Se esse modo for aplicado mesmo sem token, o cabeçalho também exibe o alerta visual **Staging (sem token)** (**Staging!** em mobile).
-4. Opcionalmente, clique em **Verificar status do Staging** para testar `GET /health` diretamente contra `https://www.juntosefaz.com.br/gateway/api/v1/health` usando **exatamente** o valor atual do campo de token do diálogo (inclusive vazio, sem enviar cabeçalho `Authorization`). Ao finalizar, o token e a URL base anteriores da sessão são restaurados automaticamente.
-5. Para remover o token imediatamente, utilize o botão **Limpar token**.
-
-## Segurança Client-Side, Limitações de CORS e Modo Mock
-
-- **Sem back-end e sem segredos embutidos:** esta aplicação é uma SPA estática. Nenhum token privado, _client secret_ ou credencial administrativa está presente no código-fonte, arquivos de configuração ou repositório Git.
-- **Armazenamento apenas em memória:** o token informado pela interface vive exclusivamente em um `signal()` privado dentro de `GatewaySessionService` e não é gravado em `localStorage`, `sessionStorage`, cookies, URL ou logs. Ao recarregar ou fechar a aba, o token é descartado.
-- **Limitações de Bearer tokens no navegador e CORS:** em arquiteturas de produção, credenciais Bearer privadas **nunca** devem ser manipuladas pelo front-end — o recomendado é um BFF/back-end dedicado que faça a mediação com a gateway. Além disso, chamadas diretas da origem local (ex.: `http://localhost:4304`) para `https://www.juntosefaz.com.br/gateway/api/v1` com cabeçalho `Authorization` podem ser bloqueadas por política de CORS do servidor.
-- **Tratamento explícito de erros:** a camada `PaymentService.normalizeGatewayError` mapeia `401 invalid_token`, `422 invalid_amount`, `429 rate_limit`, `503 sandbox_unavailable`, `400/413/500 request_error` e falhas de rede/CORS (`status 0`) com orientação clara de recuperação.
-- **Modo Mock Local transparente:** quando nenhum token é configurado (ou quando a pessoa avaliadora escolhe alternar após um bloqueio de CORS/`401`/`503`), a aplicação opera em **Modo Mock Local**, sinalizado de forma persistente no cabeçalho e dentro de cada comprovante/estado. Esse modo **nunca** simula aprovação real da gateway Juntos Se Faz e gera códigos Pix prefixados com `SIMULATED_PIX_NOT_PAYABLE_MOCK_`.
-
-## Checklist de Entrega (Seção 10)
-
-| Item                                            | Status / Observação                                                                                                                                                                                  |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Código-fonte e build de produção                | Disponível neste repositório (`npm run build` gera `dist/light-shop/`)                                                                                                                               |
-| Arquivo `.env.example`                          | Criado na raiz com parâmetros públicos (`PUBLIC_GATEWAY_BASE_URL`, `PUBLIC_GATEWAY_DEFAULT_MODE`), sem segredos                                                                                      |
-| README com instalação, execução e testes        | Documentado acima (`npm install`, `npm run dev`, `npm test -- --watch=false --coverage`, `npm run build`)                                                                                            |
-| Passo a passo do fluxo de pagamentos            | Documentado na seção **Fluxo Completo de Pagamentos (Passo a Passo)**                                                                                                                                |
-| Segurança client-side e ausência de credenciais | Token mantido apenas em memória (`GatewaySessionService`), sem persistência nem segredos versionados                                                                                                 |
-| Testes automatizados e cobertura                | Vitest com `@vitest/coverage-v8` e threshold rígido de 100% (`perFile: true`)                                                                                                                        |
-| Uso de Inteligência Artificial                  | Documentado na seção abaixo                                                                                                                                                                          |
-| Banco de dados (schema, migrations, seed)       | **Não aplicável (aplicação 100% front-end sem back-end próprio)**                                                                                                                                    |
-| Swagger UI próprio                              | **Não aplicável (aplicação 100% front-end sem back-end próprio)** — documentação da gateway externa em <https://www.juntosefaz.com.br/gateway>                                                       |
-| URL de API hospedada própria                    | **Não aplicável (aplicação 100% front-end sem back-end próprio)** — gateway externa de Staging consumida em <https://www.juntosefaz.com.br/gateway> (`https://www.juntosefaz.com.br/gateway/api/v1`) |
-
-## Uso de Inteligência Artificial
-
-Em conformidade com os requisitos do desafio, documentamos abaixo o uso de ferramentas de IA durante o desenvolvimento:
-
-- **Ferramentas utilizadas:** assistente de engenharia de software com IA (workflow OpenSpec integrado ao repositório) operando com modelos da família Gemini no ambiente Antigravity.
-- **Etapas e funcionalidades auxiliadas:**
-  - Planejamento estruturado via `/openspec-propose` (`proposal.md`, delta `specs/`, `design.md` e `tasks.md`).
-  - Geração assistida dos contratos TypeScript (`core/interfaces/`), utilitários puros de formatação/validação (`CPF/CNPJ`, `Luhn`, validade `MM/AA`, `CVV`) e organização dos 20 produtos do catálogo em `src/app/core/utils/catalog.ts` com imagens `.jpg` em `public/images/products/`.
-  - Implementação assistida dos serviços (`CartService`, `ThemeService`, `GatewaySessionService`, `PaymentService`), Facades (`ShellFacade`, `CartFacade`, `GatewayFacade`, `StorefrontFacade`, `CheckoutFacade`), componentes PrimeNG 21.1.10 (`StoreHeader`, `CartDrawer`, `GatewayConfigDialog`, `PaymentStatusCard`) e páginas (`StorefrontPage`, `CheckoutPage` com Angular 22 Signal Forms).
-  - Geração inicial da suíte de testes unitários e de integração com Vitest e rascunho desta documentação.
-- **Revisão, validação e testes executados:**
-  - Inspeção direta das APIs reais instaladas em `node_modules` (`@angular/forms/signals`, `primeng@21.1.10`, `@primeicons/angular@8.1.0`).
-  - Execução de `npx tsc --noEmit -p tsconfig.app.json`, `npx tsc --noEmit -p tsconfig.spec.json` e `npm run build` (com code-splitting validado para a rota lazy `/checkout`).
-  - Execução integral da suíte Vitest (`npm test -- --watch=false --coverage`) cobrindo validadores, Facades, serviços, chamadas HTTP mockadas (`HttpTestingController`), mapeamento de erros (`401`, `422`, `429`, `503`, `400`, `413`, `500`, `0`), fluxo completo do checkout e atributos de acessibilidade com 100% de cobertura por arquivo.
-  - Correção de incompatibilidade identificada pelo compilador Angular 22 (`NG8022`: uso de `[class.p-invalid]` no lugar de `[invalid]` em inputs gerenciados por `[formField]`).
-  - Revisão de segurança estática confirmando ausência de tokens/segredos embutidos ou persistência em Web Storage.
+Por ser uma SPA 100% client-side, **nenhum segredo, Bearer token privado, API key ou _client secret_ deve ser colocado em arquivos `.env*`**.

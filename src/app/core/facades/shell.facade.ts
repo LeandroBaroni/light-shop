@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { CartService } from '@services/cart.service';
 import { GatewaySessionService } from '@services/gateway-session.service';
-import { ThemeMode, ThemeService } from '@services/theme.service';
+import { ThemeService } from '@services/theme.service';
 
 @Service()
 export class ShellFacade {
@@ -12,7 +12,6 @@ export class ShellFacade {
   private cartDrawerOpenSignal = signal(false);
   private gatewayDialogOpenSignal = signal(false);
 
-  theme = this.themeService.theme;
   isDark = this.themeService.isDark;
   cartTotalItems = this.cartService.totalItems;
   isMockMode = this.gatewaySession.isMockMode;
@@ -24,10 +23,6 @@ export class ShellFacade {
 
   toggleTheme(): void {
     this.themeService.toggleTheme();
-  }
-
-  setTheme(mode: ThemeMode): void {
-    this.themeService.setTheme(mode);
   }
 
   openCartDrawer(): void {

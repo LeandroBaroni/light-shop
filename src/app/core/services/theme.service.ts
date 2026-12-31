@@ -1,14 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Service, signal } from '@angular/core';
 
-export type ThemeMode = 'light' | 'dark';
+type ThemeMode = 'light' | 'dark';
 
 @Service()
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly themeSignal = signal<ThemeMode>('light');
 
-  readonly theme = this.themeSignal.asReadonly();
   readonly isDark = computed(() => this.themeSignal() === 'dark');
 
   constructor() {
@@ -16,12 +15,9 @@ export class ThemeService {
   }
 
   toggleTheme(): void {
-    this.setTheme(this.themeSignal() === 'dark' ? 'light' : 'dark');
-  }
-
-  setTheme(mode: ThemeMode): void {
-    this.themeSignal.set(mode);
-    this.applyTheme(mode);
+    const next: ThemeMode = this.themeSignal() === 'dark' ? 'light' : 'dark';
+    this.themeSignal.set(next);
+    this.applyTheme(next);
   }
 
   private applyTheme(mode: ThemeMode): void {

@@ -18,8 +18,6 @@ export class GatewayFacade {
   readonly baseUrl = this.gatewaySession.baseUrl;
   readonly healthStatus = this.gatewaySession.healthStatus;
   readonly hasToken = this.gatewaySession.hasToken;
-  readonly isMockMode = this.gatewaySession.isMockMode;
-  readonly isStagingMode = this.gatewaySession.isStagingMode;
   readonly maskedToken = this.gatewaySession.maskedToken;
   readonly checkingHealth = this.checkingHealthSignal.asReadonly();
 
@@ -40,10 +38,6 @@ export class GatewayFacade {
 
   clearToken(): void {
     this.gatewaySession.clearToken();
-  }
-
-  switchToMockMode(): void {
-    this.gatewaySession.setMode('mock');
   }
 
   async verifyStagingHealth(draftBaseUrl: string, draftToken: string): Promise<GatewayHealthStatus | undefined> {

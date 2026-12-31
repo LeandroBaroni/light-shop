@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { CartFacade } from '@facades/cart.facade';
 import Aura from '@primeuix/themes/aura';
+import { CartService } from '@services/cart.service';
 import { LIGHTSHOP_CATALOG } from '@utils/catalog';
 import { providePrimeNG } from 'primeng/config';
 import { CartDrawer } from './cart-drawer';
@@ -21,7 +22,7 @@ describe('CartDrawer', () => {
         { provide: LOCALE_ID, useValue: 'pt-BR' }
       ]
     }).compileComponents();
-    TestBed.inject(CartFacade).clear();
+    TestBed.inject(CartService).clear();
   });
 
   it('emits closeEvent idempotently via handleClose()', () => {
@@ -69,11 +70,12 @@ describe('CartDrawer', () => {
 
   it('renders populated items, adjusts quantity, removes item, and navigates to checkout', async () => {
     const cartFacade = TestBed.inject(CartFacade);
+    const cartService = TestBed.inject(CartService);
     const router = TestBed.inject(Router);
     const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
     const product = LIGHTSHOP_CATALOG[0];
-    cartFacade.addItem(product);
+    cartService.addItem(product);
 
     const fixture = TestBed.createComponent(CartDrawer);
     const component = fixture.componentInstance;
@@ -92,14 +94,14 @@ describe('CartDrawer', () => {
     ) as HTMLButtonElement;
     incBtn.click();
     fixture.detectChanges();
-    expect(cartFacade.getQuantity(product.id)).toBe(2);
+    expect(cartService.getQuantity(product.id)).toBe(2);
 
     const decBtn = document.body.querySelector(
       `button[aria-label="Diminuir quantidade de ${product.name}"]`
     ) as HTMLButtonElement;
     decBtn.click();
     fixture.detectChanges();
-    expect(cartFacade.getQuantity(product.id)).toBe(1);
+    expect(cartService.getQuantity(product.id)).toBe(1);
 
     const checkoutBtn = Array.from(document.body.querySelectorAll('button')).find(btn =>
       btn.textContent?.includes('Ir para o checkout')

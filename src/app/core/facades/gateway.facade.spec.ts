@@ -12,8 +12,6 @@ describe('GatewayFacade', () => {
   const baseUrl = signal(DEFAULT_GATEWAY_BASE_URL);
   const healthStatus = signal<GatewayHealthStatus | undefined>(undefined);
   const hasToken = signal(false);
-  const isMockMode = signal(true);
-  const isStagingMode = signal(false);
   const maskedToken = signal('');
 
   let currentToken = '';
@@ -22,8 +20,6 @@ describe('GatewayFacade', () => {
     baseUrl: baseUrl.asReadonly(),
     healthStatus: healthStatus.asReadonly(),
     hasToken: hasToken.asReadonly(),
-    isMockMode: isMockMode.asReadonly(),
-    isStagingMode: isStagingMode.asReadonly(),
     maskedToken: maskedToken.asReadonly(),
     getTokenForRequest: vi.fn(() => currentToken),
     setBaseUrl: vi.fn((url: string) => baseUrl.set(url || DEFAULT_GATEWAY_BASE_URL)),
@@ -34,16 +30,12 @@ describe('GatewayFacade', () => {
     }),
     setMode: vi.fn((nextMode: GatewayMode) => {
       mode.set(nextMode);
-      isMockMode.set(nextMode === 'mock');
-      isStagingMode.set(nextMode === 'staging');
     }),
     clearToken: vi.fn(() => {
       currentToken = '';
       hasToken.set(false);
       maskedToken.set('');
       mode.set('mock');
-      isMockMode.set(true);
-      isStagingMode.set(false);
     })
   };
 
@@ -63,8 +55,6 @@ describe('GatewayFacade', () => {
     baseUrl.set(DEFAULT_GATEWAY_BASE_URL);
     healthStatus.set(undefined);
     hasToken.set(false);
-    isMockMode.set(true);
-    isStagingMode.set(false);
     maskedToken.set('');
     vi.clearAllMocks();
 
@@ -83,8 +73,6 @@ describe('GatewayFacade', () => {
   it('exposes session signals and applies/clears config cleanly', () => {
     expect(facade.defaultBaseUrl).toBe(DEFAULT_GATEWAY_BASE_URL);
     expect(facade.mode()).toBe('mock');
-    expect(facade.isMockMode()).toBe(true);
-    expect(facade.isStagingMode()).toBe(false);
     expect(facade.hasToken()).toBe(false);
     expect(facade.maskedToken()).toBe('');
     expect(facade.healthStatus()).toBeUndefined();
@@ -102,9 +90,6 @@ describe('GatewayFacade', () => {
       hasToken: true
     });
     expect(facade.getTokenSnapshot()).toBe('stg_token_1234');
-
-    facade.switchToMockMode();
-    expect(sessionMock.setMode).toHaveBeenCalledWith('mock');
 
     facade.clearToken();
     expect(sessionMock.clearToken).toHaveBeenCalledTimes(1);

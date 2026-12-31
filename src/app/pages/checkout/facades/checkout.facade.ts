@@ -219,7 +219,7 @@ export class CheckoutFacade {
     this.document.getElementById(fieldId)?.focus();
   }
 
-  resetState(): void {
+  private resetState(): void {
     this.transactionSignal.set(undefined);
     this.gatewayErrorSignal.set(undefined);
     this.copiedMessageSignal.set('');

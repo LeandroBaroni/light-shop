@@ -1,6 +1,5 @@
 import { inject, Service } from '@angular/core';
 import { Router } from '@angular/router';
-import { Product } from '@interfaces/product.interface';
 import { CartService } from '@services/cart.service';
 
 @Service()
@@ -13,18 +12,6 @@ export class CartFacade {
   readonly subtotal = this.cartService.subtotal;
   readonly isEmpty = this.cartService.isEmpty;
 
-  getQuantity(productId: string): number {
-    return this.cartService.getQuantity(productId);
-  }
-
-  addItem(product: Product, quantity = 1): void {
-    this.cartService.addItem(product, quantity);
-  }
-
-  updateQuantity(productId: string, quantity: number): void {
-    this.cartService.updateQuantity(productId, quantity);
-  }
-
   increment(productId: string): void {
     this.cartService.increment(productId);
   }
@@ -35,10 +22,6 @@ export class CartFacade {
 
   removeItem(productId: string): void {
     this.cartService.removeItem(productId);
-  }
-
-  clear(): void {
-    this.cartService.clear();
   }
 
   navigateToCatalog(): Promise<boolean> {

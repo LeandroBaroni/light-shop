@@ -1,5 +1,5 @@
 import { CurrencyPipe, NgOptimizedImage } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ArrowRight } from '@primeicons/angular/arrow-right';
 import { Bolt } from '@primeicons/angular/bolt';

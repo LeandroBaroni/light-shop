@@ -30,7 +30,6 @@ describe('ThemeService', () => {
   });
 
   it('defaults to light mode even when prefers-color-scheme: dark is active', () => {
-    expect(service.theme()).toBe('light');
     expect(service.isDark()).toBe(false);
     expect(doc.documentElement.classList.contains('light')).toBe(true);
     expect(doc.documentElement.classList.contains('dark')).toBe(false);
@@ -55,7 +54,7 @@ describe('ThemeService', () => {
       providers: [{ provide: DOCUMENT, useValue: { documentElement: null } as unknown as Document }]
     });
     const safeService = TestBed.inject(ThemeService);
-    safeService.setTheme('dark');
+    safeService.toggleTheme();
     expect(safeService.isDark()).toBe(true);
   });
 });

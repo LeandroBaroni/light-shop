@@ -17,13 +17,9 @@ describe('CartFacade', () => {
     totalItems: totalItems.asReadonly(),
     subtotal: subtotal.asReadonly(),
     isEmpty: isEmpty.asReadonly(),
-    getQuantity: vi.fn().mockReturnValue(2),
-    addItem: vi.fn(),
-    updateQuantity: vi.fn(),
     increment: vi.fn(),
     decrement: vi.fn(),
-    removeItem: vi.fn(),
-    clear: vi.fn()
+    removeItem: vi.fn()
   };
 
   const routerMock = {
@@ -68,20 +64,8 @@ describe('CartFacade', () => {
     expect(facade.isEmpty()).toBe(false);
   });
 
-  it('delegates all cart mutations and queries to CartService', () => {
+  it('delegates all cart mutations to CartService', () => {
     const product = LIGHTSHOP_CATALOG[0];
-
-    expect(facade.getQuantity(product.id)).toBe(2);
-    expect(cartServiceMock.getQuantity).toHaveBeenCalledWith(product.id);
-
-    facade.addItem(product);
-    expect(cartServiceMock.addItem).toHaveBeenCalledWith(product, 1);
-
-    facade.addItem(product, 3);
-    expect(cartServiceMock.addItem).toHaveBeenCalledWith(product, 3);
-
-    facade.updateQuantity(product.id, 4);
-    expect(cartServiceMock.updateQuantity).toHaveBeenCalledWith(product.id, 4);
 
     facade.increment(product.id);
     expect(cartServiceMock.increment).toHaveBeenCalledWith(product.id);
@@ -91,9 +75,6 @@ describe('CartFacade', () => {
 
     facade.removeItem(product.id);
     expect(cartServiceMock.removeItem).toHaveBeenCalledWith(product.id);
-
-    facade.clear();
-    expect(cartServiceMock.clear).toHaveBeenCalledTimes(1);
   });
 
   it('navigates to catalog and guards checkout navigation when cart is empty', async () => {
